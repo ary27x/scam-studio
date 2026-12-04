@@ -1,159 +1,127 @@
 # Scam Studio · EnfoldAI
 
-**Turn a scam (or a story about one) into a reel, a carousel and a poster that people across India understand and forward, automatically, in Hindi, English, Tamil, Bengali, Telugu and Marathi.**
+Turn a suspicious SMS, screenshot, recording, or scam story into a warning someone can forward. Scam Studio generates captioned reels, swipeable carousels, and phone and print posters in **Hindi, English, Tamil, Bengali, Telugu, and Marathi**.
 
-Built from scratch at the EnfoldAI Hackathon (JIIT Noida), Scam Studio track.
+Built from scratch for the **EnfoldAI Hackathon at JIIT Noida**, Scam Studio track.
 
-## What it does
+[Quick start](#quick-start) · [Sample outputs](#sample-outputs) · [How it works](#how-it-works) · [Tests and deployment](#tests-and-deployment)
 
-```
-Input (text · screenshot · call recording / voice note · news or advisory link)
-  → read it: text as-is · image read by Gemini vision · audio transcribed locally with open-source Whisper · article extracted
-  → remove personal details: phone numbers, UPI IDs/emails, account/card/Aadhaar/PAN/IFSC, people's names → links disabled (hxxp://fake-site[.]in)
-  → analyse (Gemini 3.5 Flash, or Claude): scam type, hook, 2–4 warning signs, who it targets, what to do
-  → write natively per language × audience (everyone · elderly · students & job-seekers · shopkeepers)
-  → render with headless Chromium (correct Devanagari / Tamil / Bengali / Telugu shaping)
-  → reel.mp4 + captions, carousel slides, phone poster + A4 print poster (PNG + PDF), alt text, WhatsApp share text
-```
+## Sample outputs
 
-## Formats (all three work)
+<img src="samples/02-kyc-sms-screenshot/en/poster-phone.png" alt="Sample EnfoldAI poster about a fake KYC message, with three warning signs and official reporting guidance." width="240">
 
-| Format | Output | Spec we enforce |
-|---|---|---|
-| **A. Reel** | `reel.mp4` (1080×1920, H.264 + AAC, ~0.5–1 MB) + `reel.srt` | 15–45 s, hook on screen from frame 1, voiceover in the chosen language, word-by-word captions that match the voiceover exactly, ends with one action: call 1930. Usually renders in about 30–60 s. |
-| **B. Carousel** | `carousel/slide-N.png` (1080×1350) | 5–8 slides, one idea and ≤12 words per slide (checked in code; the model is asked again if a slide breaks the limit), ends on an official-help slide |
-| **C. Poster** | `poster-phone.png` (1080×1920), `poster-A4.png` (300 dpi), `poster-A4.pdf` | Lands in 3 seconds: one headline, 3 signs with icons, a big 1930. Black/yellow/white, so it stays readable in black and white (`poster-bw-check.png` is the proof) |
+The checked-in samples use fictional scenarios. Open an export directly to see what the Studio generates.
 
-Every output carries the **EnfoldAI** name. Nothing is edited by hand.
+| Scenario | Input | Example exports |
+| --- | --- | --- |
+| Digital arrest | WhatsApp text | [Hindi reel](samples/01-digital-arrest-whatsapp/hi/reel.mp4) · [English carousel](samples/01-digital-arrest-whatsapp/en/carousel/) |
+| Fake bank KYC | SMS screenshot | [English phone poster](samples/02-kyc-sms-screenshot/en/poster-phone.png) · [Hindi A4 poster](samples/02-kyc-sms-screenshot/hi/poster-A4.pdf) |
+| Part-time job and task scam | Written incident story | [English reel](samples/03-job-task-scam-story/en/reel.mp4) · [Bengali carousel](samples/03-job-task-scam-story/bn/carousel/) |
+| UPI QR scam | Hindi voice note | [Hindi reel](samples/04-qr-scam-voice-note-hindi/hi/reel.mp4) · [Marathi phone poster](samples/04-qr-scam-voice-note-hindi/mr/poster-phone.png) |
 
-## Inputs (4 types)
+Each [sample folder](samples/) includes a manifest with the analysis and file list. Language folders include generated copy, alt text, and a sharing caption.
 
-1. **Text**: SMS/WhatsApp message, fake job offer, victim story, advisory text
-2. **Image**: screenshot of SMS/WhatsApp, fake website, QR code, offer poster
-3. **Audio**: call recording or voice note (upload or record in the browser), transcribed **locally** with Whisper, so no audio leaves the machine for transcription
-4. **URL**: news article or police/RBI advisory
+## Quick start
 
-## Safety by design
+Use **Node.js 26+**, **npm 11+**, and a Gemini or Anthropic API key. Gemini is required for the website assistant.
 
-- **Personal details removed automatically** (regex layer + AI name detection), before and after the AI step. A final audit re-scans every output string (`safetyAudit` in `manifest.json`).
-- **Links disabled**: every non-official link is written as `hxxp://example[.]in`.
-- **Input images are never reused in outputs.** Faces, scam QR codes and logos can't leak, because we recreate the message as a redacted text bubble instead.
-- **No real logos, no real faces, no deepfakes**: visuals are typography and open-source Lucide icons only. Real companies are referred to generically ("your bank").
-- **Explains warning signs, never how to run the scam** (enforced in the system prompt).
-- **Advice only from official sources.** The help slide and reel end card are **hard-coded** (never AI-written): **1930**, **cybercrime.gov.in**, **Chakshu on sancharsaathi.gov.in**.
+1. Clone the repo and install the locked dependencies and Chromium.
 
-## Inclusive by design
+   ```bash
+   git clone https://github.com/ary27x/scam-studio.git
+   cd scam-studio
+   npm ci
+   npm run setup
+   ```
 
-- Native-language copywriting (not literal translation), with an audience switch for elderly / youth / shopkeepers / everyone
-- Correct script rendering via Chromium + Noto fonts; fit-to-box auto-sizing so long Tamil/Telugu words never overflow
-- Voiceover + captions on every reel; alt text for every poster and carousel (`alt-text.txt`)
-- High contrast, readable in black and white, never relies on red vs green
-- Small files that load on a cheap phone
-- Use the WhatsApp and Instagram icons or the three-dot button for more sharing options on each reel, poster and carousel. The platform panels offer posting instructions, media downloads and caption copying. The device share menu hands off the files to an available app.
+2. Copy [`.env.example`](.env.example) to `.env`. On Windows PowerShell, use `Copy-Item .env.example .env`. On macOS or Linux, use `cp .env.example .env`. Set `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` in the copy. Gemini takes precedence if both are present. Keep provider keys in this Git-ignored file.
+3. Run `npm start` and open [the local Studio](http://localhost:3000). Choose one input, an audience, and the languages and formats you want. Use `npm run dev` to watch for server-side changes during development.
 
-## In the web Studio
+On Linux, run `npx playwright install --with-deps chromium` if Chromium needs system packages. The first audio job downloads the Whisper model to `.cache/models`. Reel narration uses an online speech service.
 
-- **Live progress**: a progress panel replaces the plain log. The percentage comes from real pipeline stages and rendered reel frames (it only shows 100% when the job has finished), with a stage timeline, one card per language, a live "Rendering Hindi reel — 312 / 623 frames" line, a completion state, and a clear failed stage with **Try again** on errors.
-- **Sharing**: WhatsApp, Instagram and "more options" icons under every reel, poster and carousel open a share panel (device share menu with the real files, media downloads, caption to copy).
-- **Cybercrime report draft**: after generation, **Prepare a cybercrime report** pre-fills a draft (contact channel, caller ID, time, money lost, what happened) to copy and submit yourself; it points to 1930 when money was lost, Chakshu for suspicious calls/SMS/WhatsApp, otherwise cybercrime.gov.in. Nothing is sent anywhere by the Studio.
-- **Scam Studio Assistant**: a floating chat button on every page. Answers come from Gemini through `POST /api/chat` on the server (the key never reaches the browser). Its instructions (`src/assistant.ts`) describe only the features that actually exist. The conversation is kept while minimized and starts fresh on every page load.
+| Setting | When it matters |
+| --- | --- |
+| `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` | Required for generation. The assistant uses Gemini and needs `GEMINI_API_KEY`. |
+| `GEMINI_MODEL`, `CLAUDE_MODEL`, `WHISPER_MODEL` | Optional model overrides. Defaults are listed in [`.env.example`](.env.example). |
+| `PORT` | Optional server port. Defaults to `3000`. |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SCAM_DB_MIN_REPORTS` | Optional [Scam Database](#optional-scam-database) settings. |
 
-## How to run
+If the page loads but a new feature still returns a 404, restart the Express server from the updated checkout. Run `npm ci` again if the lockfile changed. Restart the server after editing `.env` so the process loads the new settings.
 
-Requirements: **Node.js 26+ with npm 11+** (npm 11 reads the `allowScripts` list in `package.json`; older npm would run a dependency's pnpm-only install script and fail) and a **free Google Gemini API key** (aistudio.google.com/apikey). An Anthropic Claude key works as an alternative.
+## In the Studio
 
-```bash
-npm install
-npx playwright install chromium     # headless browser used for rendering
-cp .env.example .env                # then put your GEMINI_API_KEY (or ANTHROPIC_API_KEY) in .env
-```
+- **Input.** Paste an SMS, chat, or written story. Upload a screenshot or recording, record a voice note in the browser, or provide a public news article or advisory URL. Select the spoken language for audio input.
+- **Audience.** Generate warnings for everyone, seniors, students and jobseekers, or shopkeepers. Each language gets its own copy, captions, and exports.
+- **Progress.** Follow reading, analysis, writing, and rendering. The progress panel tracks completed stages and rendered reel frames. Technical details are available in an expandable log.
+- **Sharing.** Use the WhatsApp, Instagram, or three-dot buttons on each output. The panels offer media downloads, caption copying, and file sharing through the device share menu when supported. You choose the destination and complete the post.
+- **Reports.** Open **Prepare a cybercrime report** below the results. Review and edit the draft, confirm the reported caller ID, copy the text, and open the official reporting channel. Suspicious calls, SMS, and WhatsApp messages route to Chakshu. Confirmed financial loss highlights **Call 1930** and the National Cyber Crime Reporting Portal. The draft stays in the browser until you copy it, and you complete the submission yourself.
+- **Assistant.** The chat widget answers questions about using the Studio and finding its features. It uses Gemini through the server, and its conversation resets on page reload.
 
-> npm 11+ asks you to approve install scripts. Approve these: `npm install-scripts approve ffmpeg-static esbuild onnxruntime-node protobufjs`, then run `npm rebuild`.
+| Format | Generated files |
+| --- | --- |
+| **Reel** | Vertical 1080 × 1920 MP4 with narration and on-screen captions, plus an SRT caption file |
+| **Carousel** | 1080 × 1350 PNG slides with short warnings and an official-help end slide |
+| **Poster** | 1080 × 1920 phone PNG, A4 PNG and PDF, and a grayscale preview |
 
-**Web studio**
+## How it works
 
-```bash
-npm start            # open http://localhost:3000
-```
+1. **Read the input.** The server reads pasted text, extracts article text with Mozilla Readability, or transcribes recordings locally with Whisper. Screenshot inputs are sent to the configured AI provider for image analysis.
+2. **Analyze and localize.** The server redacts recognized identifiers from text and defangs recognized non-official links. Gemini or Claude returns Zod-validated analysis and format-specific copy for each selected language. Unclear reports get general safety advice instead of a definitive scam label. Carousel body copy is checked for length.
+3. **Render and export.** Playwright runs Chromium to turn HTML and CSS templates into PNGs, PDFs, and reel frames. Noto fonts support Indic text shaping, Lucide supplies icons, Microsoft Edge TTS reads the reel script, and FFmpeg combines the frames and audio. The renderer uses its own visuals, so source screenshots stay out of the exports.
 
-**CLI** (batch / scripts)
+Outputs use fixed official-help details from the app configuration. `manifest.json` records redaction counts and per-language safety audit findings, including checks performed after rendering. Use fictional inputs or public advisories for demos and review the generated content before sharing.
 
-```bash
-npm run generate -- samples/inputs/01-digital-arrest-whatsapp.txt --lang hi,en
-npm run generate -- samples/inputs/02-kyc-sms-screenshot.png --lang hi,en,ta --audience elderly
-npm run generate -- samples/inputs/04-qr-scam-voice-note-hindi.mp3 --spoken hi --lang hi,en --audience shopkeepers
-npm run generate -- https://example.com/news-article --lang en,bn
-```
+## Optional Scam Database
 
-Options: `--lang en,hi,ta,bn,te,mr` · `--audience general|elderly|youth|shopkeepers` · `--formats reel,carousel,poster` · `--spoken hi` (language of audio input) · `--out dir`
+The **Scam Database** is a public, searchable list of unverified community reports. When Supabase is configured, the web Studio can extract identifiers such as phone numbers, domains, email addresses, UPI IDs, and social handles from typed or pasted reports. It replaces candidates with tokens before AI analysis and records candidates the model attributes to a **suspected** scammer. A displayed caller ID can be spoofed, so an entry does not establish who was behind the scam.
 
-The first audio input downloads the Whisper model (~250 MB) into `.cache/models`.
+The public list contains selected identifiers and report counts. The report draft, source messages and media stay out of that list. Screenshot, audio and URL inputs are excluded from database collection, and the CLI does not record reports. A database outage does not block warning generation.
 
-## Development, tests and CI/CD
+1. Apply [the schema migration](supabase/migrations/001_scam_entities.sql), then [the service-role grants](supabase/migrations/002_scam_entities_grants.sql), to your Supabase project.
+2. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the server’s environment. Set `SCAM_DB_MIN_REPORTS` if you want a minimum count for public visibility. The default is one report.
+3. Restart the server and open [the local database page](http://localhost:3000/database.html). If the page opens but its API returns 404, confirm that the running process is using the latest checkout.
+
+## CLI and API
+
+Generate from the same pipeline without the browser.
 
 ```bash
-npm run verify        # everything CI runs: lint/format, types, frontend check, all tests
-npm run lint          # Biome lint          · npm run format   # Biome format (TS/JS)
-npm run typecheck     # tsc --noEmit (src + test)
-npm run check:frontend   # inline scripts parse, every local asset referenced by the pages exists
-npm test              # unit + integration
-npm run test:render   # poster + carousel rendered from sample content in Chromium (no AI, no network)
-npm run test:e2e      # browser tests of the real pages (Chromium)
+npm run generate -- samples/inputs/02-kyc-sms-screenshot.png --lang hi,en --formats carousel,poster --audience elderly
+npm run generate -- samples/inputs/04-qr-scam-voice-note-hindi.mp3 --spoken hi --lang hi --out output/upi-warning
 ```
 
-Tests use Node's built-in test runner via `tsx` and need **no API keys**: integration and browser tests start the real server with keys unset (or a deliberately invalid Gemini key), and the finished-results view is replayed from a committed sample. Full AI generation is not part of CI because it needs a Gemini key and the online voice service.
+| CLI option | Values |
+| --- | --- |
+| `--lang` | Comma-separated `en,hi,ta,bn,te,mr` |
+| `--audience` | `general`, `elderly`, `youth`, `shopkeepers` |
+| `--formats` | Comma-separated `reel,carousel,poster` |
+| `--spoken` | Language code for audio transcription |
+| `--out` | Output directory. Defaults to `output/<input-name>/`. |
 
-**GitHub Actions** (`.github/workflows/ci-cd.yml`) runs on every push and on pull requests to `main`:
-1. `checks`: `npm ci`, Biome, type check, frontend validation, unit and integration tests.
-2. `browser`: installs Chromium, runs rendering and end-to-end tests.
-3. `image`: builds the production Docker image (`Dockerfile`) and smoke-tests it (server starts, pages and API answer, Chromium and ffmpeg work inside the image). On `main` only, the tested image is pushed to GitHub Container Registry as `ghcr.io/<owner>/scam-studio:<commit>` and `:latest`.
-4. `deploy` (`main` only, `production` environment): calls the `DEPLOY_HOOK_URL` secret if it is set. Any failed step before it stops the deploy.
+The Express server exposes `GET /api/options`, `POST /api/generate`, `GET /api/jobs/:id`, `GET /api/scam-db`, and `POST /api/chat`. The web app polls the job endpoint for structured progress and the finished manifest.
 
-**Deploying**: no hosting provider is configured yet. To deploy automatically, run the image on a host that can run Docker containers with ~2 GB RAM (Chromium + video rendering), set its environment variables there (`GEMINI_API_KEY`, optional `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SCAM_DB_MIN_REPORTS`, `PORT`), point it at `ghcr.io/<owner>/scam-studio:latest`, and add the host's deploy-hook URL as the repository secret `DEPLOY_HOOK_URL` (Settings → Secrets and variables → Actions). Generated files are written to `output/` and jobs are kept in memory, so use one instance and mount a volume at `/app/output` if outputs should survive restarts.
+## Tests and deployment
 
-## Samples
+Run `npm run verify` for Biome lint and format checks, TypeScript, frontend validation, unit and API integration tests, Chromium rendering tests, and browser end-to-end tests. The automated suite uses fixtures and needs no provider keys. It does not run a full live AI and narration job.
 
-See [`samples/`](samples/). Each folder holds the outputs for one input, with `manifest.json` (analysis, redaction counts, safety audit, file list), per-language `content.json`, `alt-text.txt` and `share.txt`.
+[GitHub Actions](.github/workflows/ci-cd.yml) runs the checks, tests the browser flow, and builds and smoke-tests the [Docker image](Dockerfile). Pushes to `main` also publish the tested image to GHCR and trigger deployment when a `DEPLOY_HOOK_URL` secret is configured. Keep deploy-hook URLs and provider credentials in server or GitHub secret settings.
 
-## Scam Database (optional, Supabase)
+The web server runs generation jobs one at a time, keeps job status in memory, and serves generated files from `output/`. For a Docker deployment, use one app instance and mount `/app/output` if files should survive container replacement. The web output routes have no per-user access controls, so use demo inputs and restrict access before handling private reports on a hosted instance.
 
-When someone submits a **typed or pasted text report** in the web Studio, the phone numbers, websites, emails, UPI IDs and social handles in it are extracted and counted in a public, searchable **Scam Database** (`/database.html`, linked from the Studio header).
+To build and run the image locally from the repository root:
 
-- **Only the scammer's identifiers are stored.** Strict patterns find the candidates. Each is swapped for a token like `[phone-1 hidden]` before the text reaches the AI, and the existing analysis call labels each token as the scammer's, the victim's or reporter's, an official one, or unclear. Only the scammer's are stored, so a victim's own UPI ID or a family member's number never gets published.
-- **Normalized before storing:** phone numbers become 10 digits (`+91 98765-43210` → `9876543210`), websites become a lowercase domain (`http://www.Fake-Bank.in/login` → `fake-bank.in`), and emails and UPI IDs are lowercased. Official sites, government domains, big platforms and placeholder numbers are skipped.
-- **Atomic counting:** one Postgres function (`record_scam_entities`) uses `INSERT … ON CONFLICT DO UPDATE`, so simultaneous reports never create duplicates or lose counts.
-- **Never published:** report text, images, voice notes and articles. Screenshots, audio and links are not used for the database, because reading numbers from them can be wrong.
-- **Never blocks the Studio:** if Supabase is down or not configured, the warning content is still produced. The CLI (used for `samples/`) never writes to the database.
-
-Setup:
-1. Create a Supabase project, open the SQL editor and run [`supabase/migrations/001_scam_entities.sql`](supabase/migrations/001_scam_entities.sql), then [`002_scam_entities_grants.sql`](supabase/migrations/002_scam_entities_grants.sql) (newer Supabase projects need explicit table permissions).
-2. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to `.env`. The key is used only by the server; the browser reads through `/api/scam-db`. Optionally set `SCAM_DB_MIN_REPORTS` to hide entities until several people have reported them.
-3. Restart the server.
-
-## Tech stack
-
-TypeScript on Node · Express · Google Gemini (`gemini-3.5-flash`, falls back to `gemini-3.5-flash-lite`; free tier) or Claude (`claude-sonnet-5-5`) with zod-validated structured JSON output · Playwright/Chromium for all rendering · ffmpeg (`ffmpeg-static`) for video · Microsoft Edge neural voices (`msedge-tts`) for voiceover · open-source Whisper (`@huggingface/transformers`, runs locally) for speech-to-text · Mozilla Readability for articles · Noto fonts · Lucide icons. Build plan: [`docs/PLAN.md`](docs/PLAN.md).
-
-## Project layout
-
-```
-src/config.ts    languages, voices, audiences, hard-coded official help
-src/safety.ts    redaction, link defanging, output audit
-src/llm.ts       AI analysis + localized copy (Gemini or Claude), schemas, word-limit checks
-src/ingest.ts    text / image / audio / URL inputs
-src/render.ts    poster, carousel, reel (HTML → Chromium → PNG/PDF/MP4)
-src/pipeline.ts  end-to-end orchestration + manifest
-src/cli.ts       command line
-src/server.ts    web API + static UI (public/index.html, public/database.html)
-src/progress.ts  generation progress tracker (stages, percent, live reel frames) for the Studio UI
-src/assistant.ts website assistant: Gemini system instruction + chat history validation
-public/theme.css shared design system · public/assistant.{js,css} chat widget · public/report-draft.js report draft dialog
-test/            unit, integration, rendering and browser tests · scripts/check-frontend.mjs
-src/indicators.ts  Scam Database: extract + normalize phone/domain/email/UPI/social identifiers
-src/scamdb.ts      Scam Database: Supabase writes (atomic RPC) and search/filter/sort reads
-supabase/migrations/001_scam_entities.sql  table, indexes, RLS, record_scam_entities()
+```bash
+docker build -t scam-studio .
+docker run --rm --env-file .env -e PORT=3000 -p 127.0.0.1:3000:3000 -v scam-studio-output:/app/output scam-studio
 ```
 
-## Data
+## Project map
 
-All sample inputs were written by our team for this hackathon (fictional people, numbers, banks and sites). No real people's messages, recordings or photos are used.
+| Location | Responsibility |
+| --- | --- |
+| [`src/server.ts`](src/server.ts) · [`public/`](public/) | Express routes, Studio UI, assistant widget, sharing, and private report drafts |
+| [`src/ingest.ts`](src/ingest.ts) · [`src/safety.ts`](src/safety.ts) · [`src/llm.ts`](src/llm.ts) | Input normalization, redaction, structured AI analysis, and localized copy |
+| [`src/pipeline.ts`](src/pipeline.ts) · [`src/progress.ts`](src/progress.ts) · [`src/render.ts`](src/render.ts) | Generation orchestration, progress, and media rendering |
+| [`src/assistant.ts`](src/assistant.ts) · [`src/config.ts`](src/config.ts) | Chat instructions, models, languages, and official reporting destinations |
+| [`src/indicators.ts`](src/indicators.ts) · [`src/scamdb.ts`](src/scamdb.ts) | Indicator handling and the optional Supabase-backed database |
+| [`test/`](test/) · [`docs/PLAN.md`](docs/PLAN.md) | Verification suite and the original build plan |
