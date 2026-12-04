@@ -42,6 +42,15 @@ h3{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.5px;co
 .share-dialog [hidden]{display:none}
 .share-dialog #share-status{margin:8px 0 16px;color:var(--mut);min-height:1.5em}
 .share-dialog #share-caption{min-height:80px;margin-top:6px}
+.report-dialog{width:min(600px,calc(100% - 32px))}
+.report-dialog [hidden]{display:none}
+.report-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.report-dialog label{display:block;font-weight:700;font-size:14px}
+.report-dialog input,.report-dialog select,.report-dialog textarea{width:100%;margin-top:5px;padding:9px;border:2px solid var(--line);border-radius:10px;font:inherit;font-weight:400}
+.report-dialog textarea{min-height:85px;margin-bottom:10px}
+.report-dialog .report-primary{background:var(--y);color:var(--ink)}
+.report-dialog #report-status{margin:8px 0 14px;color:var(--mut);min-height:1.5em}
+@media (max-width:480px){.report-fields{grid-template-columns:1fr}}
 .lang h2{margin:0 0 4px}
 .media{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
 video{width:270px;max-width:100%;border-radius:12px;background:#000}
@@ -116,14 +125,47 @@ video{width:270px;max-width:100%;border-radius:12px;background:#000}
   <div class="btns"><button type="button" id="copy-caption">Copy caption</button></div>
   <form method="dialog"><button>Close</button></form>
 </dialog>
+<dialog class="error-dialog report-dialog" id="report-dialog" aria-labelledby="report-title">
+  <h2 id="report-title">Prepare a cybercrime report</h2>
+  <p>Review the draft and fill in the details you know. Keep passwords, PINs and one-time codes out of the report. You’ll submit it yourself on the official site.</p>
+  <div class="report-fields">
+    <label>Contact channel
+      <select id="report-channel">
+        <option value="">Unknown</option>
+        <option>Phone call</option>
+        <option>SMS</option>
+        <option>WhatsApp</option>
+        <option>Other</option>
+      </select>
+    </label>
+    <label>Reported caller ID<input id="report-caller" type="text" inputmode="tel" autocomplete="off" maxlength="40" aria-describedby="report-caller-note"></label>
+    <label>Incident date and time<input id="report-time" type="text" autocomplete="off" maxlength="120"></label>
+    <label>Did you lose money?
+      <select id="report-loss"><option value="">Unknown</option><option>Yes</option><option>No</option></select>
+    </label>
+  </div>
+  <p id="report-caller-note" class="hint">Check the number against your call log. A displayed number can be spoofed.</p>
+  <label>What happened<textarea id="report-details" maxlength="2000" autocomplete="off"></textarea></label>
+  <label>Report preview<textarea id="report-preview" readonly></textarea></label>
+  <p id="report-route"></p>
+  <div class="btns">
+    <a id="report-call" class="report-primary" hidden></a>
+    <a id="report-site" target="_blank" rel="noopener noreferrer">Open official reporting site</a>
+    <button type="button" id="copy-report">Copy report</button>
+  </div>
+  <p id="report-status" role="status"></p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<script defer src="/report-draft.js"></script>
 <script>
-let tab = "text", recBlob = null;
+let tab = "text", recBlob = null, reportingDestinations;
 document.querySelectorAll("[role=tab]").forEach(b => b.onclick = () => {
   tab = b.dataset.t;
   document.querySelectorAll("[role=tab]").forEach(x => x.setAttribute("aria-selected", x === b));
   document.querySelectorAll("[data-p]").forEach(p => p.hidden = p.dataset.p !== tab);
 });
 requestJson("/api/options").then(o => {
+  reportingDestinations = o.reporting;
   document.getElementById("langs").innerHTML = o.langs.map(l =>
     `<label class="chk"><input type="checkbox" name="lang" value="${l.code}" ${["hi","en"].includes(l.code) ? "checked" : ""}>${l.native}</label>`).join("");
 }).catch(error => showError(error.message, "Couldn't load output options"));
@@ -195,7 +237,7 @@ $("#go").onclick = async () => {
       }
       $("#log").textContent = job.log.join("\n"); $("#log").scrollTop = 1e9;
       if (job.status === "done") {
-        show(job);
+        show(job, String(fd.get("text") ?? ""));
         return;
       }
       await new Promise(resolve => setTimeout(resolve, 1500));
@@ -311,7 +353,7 @@ function shareButtons(title, caption, files) {
   ).join("");
 }
 
-function show(j) {
+function show(j, submittedText = "") {
   shareOptions = [];
   const m = j.manifest, b = j.base, a = m.analysis;
   let html = `<div class="card analysis"><h3>${a.verdict === "uncertain" ? "General safety guidance" : "Analysis"}</h3><b style="font-size:20px">${esc(a.scamType)}</b><p>${esc(a.summary)}</p>
@@ -330,7 +372,8 @@ function show(j) {
       <div class="btns">${shareButtons("Share carousel", o.shareText, f.carousel.map((file, i) => ({ url: b + "/" + file, name: "scam-slide-" + lang + "-" + (i + 1) + ".png", type: "image/png", label: "Download slide " + (i + 1) })))}</div>`;
     html += `</div>`;
   }
-  $("#out").innerHTML = html;
+  $("#out").innerHTML = html + '<div class="card"><div class="btns"><button type="button" id="prepare-report">Prepare a cybercrime report</button></div></div>';
+  window.scamStudioReport.prepare(a, submittedText, reportingDestinations);
 }
 </script>
 </body>
