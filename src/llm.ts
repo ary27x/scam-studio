@@ -84,7 +84,7 @@ SAFETY RULES (mandatory):
 - Never include any personal detail: names, phone numbers, UPI IDs, account numbers, addresses. Use "[hidden]" if needed.
 - Never write a live link. If you must mention a scam link, write it like hxxp://fake-site[.]in
 - Explain warning signs only. Never explain how to run, script or improve the scam.
-- Advice and reporting: only ${OFFICIAL.helpline} (National Cyber Crime Helpline), ${OFFICIAL.portal}, and Chakshu on ${OFFICIAL.chakshu}. No other numbers, apps or websites.
+- Advice and reporting: only ${OFFICIAL.helpline} (National Cyber Crime Helpline), ${OFFICIAL.portal}, and Chakshu on ${OFFICIAL.chakshu}. Never name any other number, app or website, not even other government or bank websites: say "the official website/app you already use" or "your bank's number on your passbook/card" instead.
 - Do not name real companies/banks/brands as culprits; say "your bank", "a courier company", "police" generically.
 - No victim-blaming, no stereotypes about region, religion, gender, age or class. Empathetic tone.
 `;
@@ -171,6 +171,12 @@ ${SAFETY_RULES}`;
   return callTool(AnalysisSchema, "scam_analysis", system, content, 3000);
 }
 
+// Websites mentioned as advice, other than the official ones (scam links written as hxxp/[.] are fine).
+function unofficialSites(text: string): string[] {
+  const found = text.match(/\b(?:[a-z0-9-]+\.)+(?:gov\.in|nic\.in|co\.in|in|com|org|net|app|info)\b/gi) ?? [];
+  return [...new Set(found.filter((d) => !/(^|\.)(cybercrime\.gov\.in|sancharsaathi\.gov\.in)$/i.test(d)))];
+}
+
 const wc = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 
 export async function localize(a: Analysis, lang: LangCode, audience: Audience): Promise<Content> {
@@ -183,6 +189,8 @@ Strictly respect word limits (count words separated by spaces).
 ${SAFETY_RULES}`;
   const user = `Scam analysis (English, verified):\n${JSON.stringify(a, null, 2)}\n\nWrite the content in ${L.name} for the tool. The official-help end slide/end card with 1930, ${OFFICIAL.portal} and Chakshu is added automatically, so do not repeat helpline details in carousel slides; the poster action and reel can still say "call 1930".`;
   const schema = ContentSchema.superRefine((c, ctx) => {
+    const bad = unofficialSites(JSON.stringify(c));
+    if (bad.length) ctx.addIssue({ code: "custom", path: [], message: `mentions non-official websites ${bad.join(", ")}; only ${OFFICIAL.portal} and ${OFFICIAL.chakshu} are allowed` });
     c.carousel.forEach((s, i) => {
       if (wc(s.title) + wc(s.body) > 12) ctx.addIssue({ code: "custom", path: ["carousel", i], message: `slide has ${wc(s.title) + wc(s.body)} words; max 12 for title+body` });
     });

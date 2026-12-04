@@ -8,9 +8,9 @@ Built from scratch at the EnfoldAI Hackathon (JIIT Noida), Scam Studio track.
 
 ```
 Input (text · screenshot · call recording / voice note · news or advisory link)
-  → read it: text as-is · image read by Claude vision · audio transcribed locally with open-source Whisper · article extracted
+  → read it: text as-is · image read by Gemini vision · audio transcribed locally with open-source Whisper · article extracted
   → remove personal details: phone numbers, UPI IDs/emails, account/card/Aadhaar/PAN/IFSC, people's names → links disabled (hxxp://fake-site[.]in)
-  → analyse (Claude): scam type, hook, 2–4 warning signs, who it targets, what to do
+  → analyse (Gemini 3.5 Flash, or Claude): scam type, hook, 2–4 warning signs, who it targets, what to do
   → write natively per language × audience (everyone · elderly · students & job-seekers · shopkeepers)
   → render with headless Chromium (correct Devanagari / Tamil / Bengali / Telugu shaping)
   → reel.mp4 + captions, carousel slides, phone poster + A4 print poster (PNG + PDF), alt text, WhatsApp share text
@@ -21,7 +21,7 @@ Input (text · screenshot · call recording / voice note · news or advisory lin
 | Format | Output | Spec we enforce |
 |---|---|---|
 | **A. Reel** | `reel.mp4` (1080×1920, H.264 + AAC, ~0.5–1 MB) + `reel.srt` | 15–45 s, hook on screen from frame 1, voiceover in the chosen language, word-by-word captions that match the voiceover exactly, ends with one action: call 1930. Usually renders in about 30–60 s. |
-| **B. Carousel** | `carousel/slide-N.png` (1080×1350) | 5–8 slides, one idea and ≤12 words per slide (checked in code, and Claude retries if a slide breaks the limit), ends on an official-help slide |
+| **B. Carousel** | `carousel/slide-N.png` (1080×1350) | 5–8 slides, one idea and ≤12 words per slide (checked in code; the model is asked again if a slide breaks the limit), ends on an official-help slide |
 | **C. Poster** | `poster-phone.png` (1080×1920), `poster-A4.png` (300 dpi), `poster-A4.pdf` | Lands in 3 seconds: one headline, 3 signs with icons, a big 1930. Black/yellow/white, so it stays readable in black and white (`poster-bw-check.png` is the proof) |
 
 Every output carries the **EnfoldAI** name. Nothing is edited by hand.
@@ -35,7 +35,7 @@ Every output carries the **EnfoldAI** name. Nothing is edited by hand.
 
 ## Safety by design
 
-- **Personal details removed automatically** (regex layer + Claude name detection), before and after the AI step. A final audit re-scans every output string (`safetyAudit` in `manifest.json`).
+- **Personal details removed automatically** (regex layer + AI name detection), before and after the AI step. A final audit re-scans every output string (`safetyAudit` in `manifest.json`).
 - **Links disabled**: every non-official link is written as `hxxp://example[.]in`.
 - **Input images are never reused in outputs.** Faces, scam QR codes and logos can't leak, because we recreate the message as a redacted text bubble instead.
 - **No real logos, no real faces, no deepfakes**: visuals are typography and open-source Lucide icons only. Real companies are referred to generically ("your bank").
@@ -53,12 +53,12 @@ Every output carries the **EnfoldAI** name. Nothing is edited by hand.
 
 ## How to run
 
-Requirements: Node.js 20+ and an Anthropic API key.
+Requirements: Node.js 20+ and a **free Google Gemini API key** (aistudio.google.com/apikey). An Anthropic Claude key works as an alternative.
 
 ```bash
 npm install
 npx playwright install chromium     # headless browser used for rendering
-cp .env.example .env                # then put your ANTHROPIC_API_KEY in .env
+cp .env.example .env                # then put your GEMINI_API_KEY (or ANTHROPIC_API_KEY) in .env
 ```
 
 > npm 11+ asks you to approve install scripts. Approve these: `npm install-scripts approve ffmpeg-static esbuild onnxruntime-node protobufjs`, then run `npm rebuild`.
@@ -88,14 +88,14 @@ See [`samples/`](samples/). Each folder holds the outputs for one input, with `m
 
 ## Tech stack
 
-TypeScript on Node · Express · Claude (`claude-sonnet-5-5`) with tool-use + zod-validated structured output · Playwright/Chromium for all rendering · ffmpeg (`ffmpeg-static`) for video · Microsoft Edge neural voices (`msedge-tts`) for voiceover · open-source Whisper (`@huggingface/transformers`, runs locally) for speech-to-text · Mozilla Readability for articles · Noto fonts · Lucide icons. Build plan: [`docs/PLAN.md`](docs/PLAN.md).
+TypeScript on Node · Express · Google Gemini (`gemini-3.5-flash`, falls back to `gemini-3.5-flash-lite`; free tier) or Claude (`claude-sonnet-5-5`) with zod-validated structured JSON output · Playwright/Chromium for all rendering · ffmpeg (`ffmpeg-static`) for video · Microsoft Edge neural voices (`msedge-tts`) for voiceover · open-source Whisper (`@huggingface/transformers`, runs locally) for speech-to-text · Mozilla Readability for articles · Noto fonts · Lucide icons. Build plan: [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Project layout
 
 ```
 src/config.ts    languages, voices, audiences, hard-coded official help
 src/safety.ts    redaction, link defanging, output audit
-src/llm.ts       Claude analysis + localized copy, schemas, word-limit checks
+src/llm.ts       AI analysis + localized copy (Gemini or Claude), schemas, word-limit checks
 src/ingest.ts    text / image / audio / URL inputs
 src/render.ts    poster, carousel, reel (HTML → Chromium → PNG/PDF/MP4)
 src/pipeline.ts  end-to-end orchestration + manifest
