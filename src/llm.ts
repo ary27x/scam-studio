@@ -154,6 +154,30 @@ async function callTool<T>(schema: z.ZodType<T>, toolName: string, system: strin
   throw new Error(`Claude output failed validation: ${lastErr}`);
 }
 
+/** Plain-text multi-turn Gemini call (used by the website assistant). Same client and model fallback as content generation. */
+export async function geminiChat(system: string, turns: { role: "user" | "model"; text: string }[]): Promise<string> {
+  if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not set");
+  const contents = turns.map((t) => ({ role: t.role, parts: [{ text: t.text }] }));
+  let mi = 0;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const res = await gemini().models.generateContent({
+        model: GEMINI_MODELS[mi],
+        contents,
+        config: { systemInstruction: system, temperature: 0.4, maxOutputTokens: 900 },
+      });
+      const text = (res.text ?? "").trim();
+      if (text) return text;
+    } catch (e: any) {
+      const msg = String(e?.message || e);
+      if (/404|NOT_FOUND|429|RESOURCE_EXHAUSTED/i.test(msg) && mi < GEMINI_MODELS.length - 1) { mi++; continue; }
+      if (/429|RESOURCE_EXHAUSTED|503|UNAVAILABLE|overloaded/i.test(msg) && attempt < 3) { await new Promise((r) => setTimeout(r, 1500 * (attempt + 1))); continue; }
+      throw new Error(`Gemini request failed: ${msg.slice(0, 300)}`);
+    }
+  }
+  throw new Error("Gemini returned an empty answer");
+}
+
 async function callGemini<T>(schema: z.ZodType<T>, system: string, content: Anthropic.ContentBlockParam[]): Promise<T> {
   const responseJsonSchema = cleanSchema(z.toJSONSchema(schema, { target: "draft-7", io: "input" }));
   const parts: any[] = content.map((b: any) =>
