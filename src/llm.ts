@@ -1,13 +1,36 @@
-// Claude calls: analyze the input once (English), then write localized content per language x audience.
+// LLM calls: analyze the input once (English), then write localized content per language x audience.
+// Provider: Google Gemini if GEMINI_API_KEY is set (free tier), otherwise Anthropic Claude.
 import Anthropic from "@anthropic-ai/sdk";
+import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
-import { MODEL, LANGS, AUDIENCES, ICON_KEYS, OFFICIAL, type LangCode, type Audience } from "./config.js";
+import { MODEL, GEMINI_MODEL, LANGS, AUDIENCES, ICON_KEYS, OFFICIAL, type LangCode, type Audience } from "./config.js";
+
+export const PROVIDER = process.env.GEMINI_API_KEY ? "gemini" : "claude";
 
 let client: Anthropic | null = null;
 function claude(): Anthropic {
-  if (!process.env.ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is missing. Add it to .env (see .env.example).");
+  if (!process.env.ANTHROPIC_API_KEY) throw new Error("No AI key found. Add GEMINI_API_KEY (free) or ANTHROPIC_API_KEY to .env (see .env.example).");
   client ??= new Anthropic();
   return client;
+}
+let gclient: GoogleGenAI | null = null;
+function gemini(): GoogleGenAI {
+  gclient ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+  return gclient;
+}
+
+// Gemini's responseJsonSchema accepts a JSON-Schema subset: drop keys it does not know.
+function cleanSchema(s: any): any {
+  if (Array.isArray(s)) return s.map(cleanSchema);
+  if (s && typeof s === "object") {
+    const o: any = {};
+    for (const [k, v] of Object.entries(s)) {
+      if (k === "$schema" || k === "additionalProperties") continue;
+      o[k] = cleanSchema(v);
+    }
+    return o;
+  }
+  return s;
 }
 
 const Icon = z.enum(ICON_KEYS as [string, ...string[]]);
@@ -65,6 +88,7 @@ SAFETY RULES (mandatory):
 `;
 
 async function callTool<T>(schema: z.ZodType<T>, toolName: string, system: string, content: Anthropic.ContentBlockParam[], maxTokens = 4000): Promise<T> {
+  if (PROVIDER === "gemini") return callGemini(schema, system, content);
   const input_schema = z.toJSONSchema(schema, { target: "draft-7" }) as Anthropic.Tool.InputSchema;
   let lastErr = "";
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -84,6 +108,40 @@ async function callTool<T>(schema: z.ZodType<T>, toolName: string, system: strin
     lastErr = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ").slice(0, 1500);
   }
   throw new Error(`Claude output failed validation: ${lastErr}`);
+}
+
+async function callGemini<T>(schema: z.ZodType<T>, system: string, content: Anthropic.ContentBlockParam[]): Promise<T> {
+  const responseJsonSchema = cleanSchema(z.toJSONSchema(schema, { target: "draft-7", io: "input" }));
+  const parts: any[] = content.map((b: any) =>
+    b.type === "image" ? { inlineData: { mimeType: b.source.media_type, data: b.source.data } } : { text: b.text },
+  );
+  let lastErr = "";
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const p = lastErr ? [...parts, { text: `Your previous answer failed validation: ${lastErr}. Answer again with corrected values.` }] : parts;
+    let raw = "";
+    try {
+      const res = await gemini().models.generateContent({
+        model: GEMINI_MODEL,
+        contents: [{ role: "user", parts: p }],
+        config: { systemInstruction: system, responseMimeType: "application/json", responseJsonSchema, temperature: 0.6 },
+      });
+      raw = res.text ?? "";
+    } catch (e: any) {
+      const msg = String(e?.message || e);
+      // Free tier: back off on rate limits / overload, then retry.
+      if (/429|RESOURCE_EXHAUSTED|503|UNAVAILABLE|overloaded/i.test(msg) && attempt < 3) {
+        await new Promise((r) => setTimeout(r, 4000 * (attempt + 1)));
+        continue;
+      }
+      throw new Error(`Gemini request failed: ${msg.slice(0, 500)}`);
+    }
+    let json: unknown;
+    try { json = JSON.parse(raw); } catch { lastErr = "response was not valid JSON"; continue; }
+    const parsed = schema.safeParse(json);
+    if (parsed.success) return parsed.data;
+    lastErr = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ").slice(0, 1500);
+  }
+  throw new Error(`Gemini output failed validation: ${lastErr}`);
 }
 
 export interface AnalyzeInput {

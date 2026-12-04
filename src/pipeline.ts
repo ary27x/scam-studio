@@ -3,7 +3,7 @@ import { mkdir, writeFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { LANGS, BRAND, type LangCode, type Audience } from "./config.js";
 import { normalize, type RawInput } from "./ingest.js";
-import { analyze, localize, type Content } from "./llm.js";
+import { analyze, localize, PROVIDER, type Content } from "./llm.js";
 import { redact, redactDeep, audit, type RedactionReport } from "./safety.js";
 import { renderPoster, renderCarousel, renderReel } from "./render.js";
 
@@ -28,7 +28,7 @@ export async function run(opts: RunOptions) {
   const norm = await normalize(opts.input, log);
   if (norm.text) norm.text = redact(norm.text, [], report);
 
-  log("Analyzing the scam with Claude...");
+  log(`Analyzing the scam with ${PROVIDER === "gemini" ? "Gemini" : "Claude"}...`);
   const raw = await analyze({ text: norm.text, image: norm.image, sourceNote: norm.sourceNote });
   if (!raw.isScamRelated) throw new Error("This input does not look scam-related. Please share a scam message, call, offer, or a story/advisory about a scam.");
   const names = raw.personNames ?? [];
@@ -73,6 +73,7 @@ export async function run(opts: RunOptions) {
 
   const manifest = {
     brand: BRAND,
+    aiProvider: PROVIDER,
     createdAt: new Date().toISOString(),
     input: { kind: norm.kind, source: norm.sourceNote },
     audience: opts.audience,

@@ -2,6 +2,7 @@
 
 export const BRAND = "EnfoldAI";
 export const MODEL = process.env.CLAUDE_MODEL || "claude-sonnet-5-5";
+export const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
 export type LangCode = "en" | "hi" | "ta" | "bn" | "te" | "mr";
 
