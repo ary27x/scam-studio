@@ -1,0 +1,66 @@
+{
+  "scamType": "Fake Bank KYC Scam",
+  "snippet": "Account BLOCKED today update KYC immediately",
+  "poster": {
+    "headline": "Fake Bank KYC SMS Scam",
+    "subhead": "Fraudsters send fake SMS to steal bank money",
+    "signs": [
+      "Threat to block bank account",
+      "Links sent in SMS message",
+      "Asking for confidential bank OTP"
+    ],
+    "action": "Never share OTP or click SMS links"
+  },
+  "carousel": [
+    {
+      "title": "Fake Bank SMS Alert",
+      "body": "Message says account will be blocked",
+      "icon": "message"
+    },
+    {
+      "title": "Fake Link Received",
+      "body": "SMS asks to click dangerous link",
+      "icon": "link"
+    },
+    {
+      "title": "Asking For OTP",
+      "body": "Caller asks for secret bank OTP",
+      "icon": "otp"
+    },
+    {
+      "title": "Do Not Share",
+      "body": "Banks never ask OTP for KYC",
+      "icon": "shield"
+    }
+  ],
+  "reel": {
+    "hook": "Banks never ask OTP for KYC updates",
+    "scenes": [
+      {
+        "title": "Fake KYC SMS",
+        "say": "Did you get an SMS saying your bank account will be blocked today?",
+        "icon": "message"
+      },
+      {
+        "title": "Dangerous Links",
+        "say": "Never click on any link sent in an SMS for updating KYC.",
+        "icon": "link"
+      },
+      {
+        "title": "Keep OTP Secret",
+        "say": "Never share your OTP with anyone claiming to be a bank officer.",
+        "icon": "otp"
+      },
+      {
+        "title": "Report Fraud",
+        "say": "If you lost money, immediately call 1930 to report cyber crime.",
+        "icon": "phone"
+      }
+    ]
+  },
+  "altText": {
+    "poster": "Poster explaining fake bank KYC scam, warning signs like urgent SMS threats and OTP demands, and advising never to click links.",
+    "carousel": "Carousel explaining how scammers use fake KYC SMS and links to steal bank money, warning users never to share OTP."
+  },
+  "shareText": "Beware of fake bank SMS messages threatening account blockage for KYC. Never click links or share OTP with anyone. If you suspect fraud, call 1930 immediately."
+}

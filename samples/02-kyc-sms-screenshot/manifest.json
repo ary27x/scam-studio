@@ -1,0 +1,115 @@
+{
+  "brand": "EnfoldAI",
+  "aiProvider": "gemini",
+  "createdAt": "2026-12-04T07:16:14.866Z",
+  "input": {
+    "kind": "image",
+    "source": "image (screenshot of SMS/WhatsApp, fake website, QR code, or offer)"
+  },
+  "audience": "elderly",
+  "analysis": {
+    "isScamRelated": true,
+    "inputKind": "scam_itself",
+    "scamType": "Fake KYC update scam",
+    "summary": "Scammers send urgent SMS alerts threatening that your bank account will be blocked due to expired KYC. Victims are tricked into clicking a phishing link or sharing OTPs, which gives scammers unauthorized access to their funds.",
+    "hook": "Banks NEVER ask for OTP for KYC",
+    "warningSigns": [
+      {
+        "sign": "Urgent threat of immediate account blockage",
+        "icon": "alert"
+      },
+      {
+        "sign": "Phishing link sent via SMS for KYC",
+        "icon": "link"
+      },
+      {
+        "sign": "Demand to share OTP with an executive",
+        "icon": "otp"
+      },
+      {
+        "sign": "Personal phone number listed as bank helpdesk",
+        "icon": "phone"
+      }
+    ],
+    "targets": "Bank account holders receiving urgent SMS messages threatening account suspension.",
+    "whatToDo": [
+      "Do not click on links or share OTPs with anyone claiming to be from your bank.",
+      "Verify any account alert directly with your bank using the phone number printed on your official bank card or passbook.",
+      "Report fraudulent SMS messages on Chakshu at sancharsaathi.gov.in or call 1930 for financial cyber fraud."
+    ],
+    "messageSnippet": "Account BLOCKED today: hxxp://xyzbank-kyc-update[.]in/verify",
+    "personNames": []
+  },
+  "safety": {
+    "redactions": {},
+    "namesRemoved": 0,
+    "note": "Input images are never reused in outputs; links are defanged; advice only from 1930, cybercrime.gov.in and Chakshu (sancharsaathi.gov.in)."
+  },
+  "outputs": {
+    "hi": {
+      "language": "Hindi",
+      "files": {
+        "poster": [
+          "hi/poster-phone.png",
+          "hi/poster-A4.png",
+          "hi/poster-A4.pdf",
+          "hi/poster-bw-check.png"
+        ],
+        "carousel": [
+          "hi/carousel/slide-1.png",
+          "hi/carousel/slide-2.png",
+          "hi/carousel/slide-3.png",
+          "hi/carousel/slide-4.png",
+          "hi/carousel/slide-5.png",
+          "hi/carousel/slide-6.png",
+          "hi/carousel/slide-7.png"
+        ],
+        "reel": [
+          "hi/reel.mp4",
+          "hi/reel.srt"
+        ]
+      },
+      "altText": {
+        "poster": "नकली KYC अपडेट फ्रॉड से सुरक्षा के नियम बताने वाला पोस्टर",
+        "carousel": "नकली KYC मैसेज से बचने के तरीके समझाने वाली स्लाइड"
+      },
+      "shareText": "सावधान! बैंक कभी भी फोन या SMS पर KYC अपडेट के लिए OTP नहीं मांगता। अनजान लिंक पर क्लिक न करें। किसी भी धोखाधड़ी की शिकायत के लिए 1930 पर कॉल करें।",
+      "reelSeconds": 33.9,
+      "reelRenderSeconds": 38,
+      "safetyAudit": []
+    },
+    "en": {
+      "language": "English",
+      "files": {
+        "poster": [
+          "en/poster-phone.png",
+          "en/poster-A4.png",
+          "en/poster-A4.pdf",
+          "en/poster-bw-check.png"
+        ],
+        "carousel": [
+          "en/carousel/slide-1.png",
+          "en/carousel/slide-2.png",
+          "en/carousel/slide-3.png",
+          "en/carousel/slide-4.png",
+          "en/carousel/slide-5.png",
+          "en/carousel/slide-6.png",
+          "en/carousel/slide-7.png"
+        ],
+        "reel": [
+          "en/reel.mp4",
+          "en/reel.srt"
+        ]
+      },
+      "altText": {
+        "poster": "Poster explaining fake bank KYC scam, warning signs like urgent SMS threats and OTP demands, and advising never to click links.",
+        "carousel": "Carousel explaining how scammers use fake KYC SMS and links to steal bank money, warning users never to share OTP."
+      },
+      "shareText": "Beware of fake bank SMS messages threatening account blockage for KYC. Never click links or share OTP with anyone. If you suspect fraud, call 1930 immediately.",
+      "reelSeconds": 33.9,
+      "reelRenderSeconds": 35,
+      "safetyAudit": []
+    }
+  },
+  "totalSeconds": 98
+}

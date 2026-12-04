@@ -1,0 +1,143 @@
+{
+  "brand": "EnfoldAI",
+  "aiProvider": "gemini",
+  "createdAt": "2026-12-04T07:18:29.360Z",
+  "input": {
+    "kind": "text",
+    "source": "text (SMS/WhatsApp message, offer, story, or advisory)"
+  },
+  "audience": "youth",
+  "analysis": {
+    "isScamRelated": true,
+    "inputKind": "about_a_scam",
+    "scamType": "Part-time job task scam",
+    "summary": "Victims are lured with easy tasks like liking videos and given small initial payouts to build trust. They are then coerced into paying money for VIP tasks and fake withdrawal fees before scammers disappear with the money.",
+    "hook": "No real job pays to like videos",
+    "warningSigns": [
+      {
+        "sign": "High payment promised for simple online video likes",
+        "icon": "briefcase"
+      },
+      {
+        "sign": "Small initial payouts sent to win your trust",
+        "icon": "rupee"
+      },
+      {
+        "sign": "Demand for advance payment to withdraw dashboard balance",
+        "icon": "lock"
+      }
+    ],
+    "targets": "Students, job seekers, and homemakers looking for part-time work",
+    "whatToDo": [
+      "Never pay money upfront to unlock job tasks or withdraw earnings.",
+      "Report financial losses immediately to 1930 or cybercrime.gov.in.",
+      "Report suspicious numbers or links via Chakshu on sancharsaathi.gov.in."
+    ],
+    "messageSnippet": null,
+    "personNames": []
+  },
+  "safety": {
+    "redactions": {
+      "email_or_upi": 1,
+      "link": 1
+    },
+    "namesRemoved": 1,
+    "note": "Input images are never reused in outputs; links are defanged; advice only from 1930, cybercrime.gov.in and Chakshu (sancharsaathi.gov.in)."
+  },
+  "outputs": {
+    "en": {
+      "language": "English",
+      "files": {
+        "poster": [
+          "en/poster-phone.png",
+          "en/poster-A4.png",
+          "en/poster-A4.pdf",
+          "en/poster-bw-check.png"
+        ],
+        "carousel": [
+          "en/carousel/slide-1.png",
+          "en/carousel/slide-2.png",
+          "en/carousel/slide-3.png",
+          "en/carousel/slide-4.png",
+          "en/carousel/slide-5.png",
+          "en/carousel/slide-6.png"
+        ],
+        "reel": [
+          "en/reel.mp4",
+          "en/reel.srt"
+        ]
+      },
+      "altText": {
+        "poster": "Awareness poster warning about part-time job task scams offering easy money for liking videos, explaining warning signs and advising never to pay upfront.",
+        "carousel": "Slide deck detailing how task scams operate: promising high pay for likes, giving small payouts, demanding money to withdraw, and safety tips."
+      },
+      "shareText": "Scammers are offering easy money for liking videos and demanding fees to release earnings. Never pay upfront to get a job. If scammed, report immediately to 1930.",
+      "reelSeconds": 31.6,
+      "reelRenderSeconds": 32,
+      "safetyAudit": []
+    },
+    "hi": {
+      "language": "Hindi",
+      "files": {
+        "poster": [
+          "hi/poster-phone.png",
+          "hi/poster-A4.png",
+          "hi/poster-A4.pdf",
+          "hi/poster-bw-check.png"
+        ],
+        "carousel": [
+          "hi/carousel/slide-1.png",
+          "hi/carousel/slide-2.png",
+          "hi/carousel/slide-3.png",
+          "hi/carousel/slide-4.png",
+          "hi/carousel/slide-5.png",
+          "hi/carousel/slide-6.png"
+        ],
+        "reel": [
+          "hi/reel.mp4",
+          "hi/reel.srt"
+        ]
+      },
+      "altText": {
+        "poster": "पार्ट-टाइम जॉब स्कैम पर बना पोस्टर, जिसमें वीडियो लाइक करने के नाम पर होने वाली ठगी और सावधानियों की जानकारी दी गई है।",
+        "carousel": "कैरोसेल स्लाइड्स जो पार्ट-टाइम जॉब फ्रॉड के जाल, शुरुआती पेमेंट और ठगी से बचने के तरीके बताती हैं।"
+      },
+      "shareText": "वीडियो लाइक करके पैसे कमाने के नाम पर फर्जी पार्ट-टाइम जॉब फ्रॉड चल रहा है। पहले थोड़ा पैसा देकर बाद में बड़े टास्क के नाम पर ठगते हैं। फ्रॉड होने पर तुरंत 1930 पर शिकायत करें।",
+      "reelSeconds": 38.7,
+      "reelRenderSeconds": 37,
+      "safetyAudit": []
+    },
+    "bn": {
+      "language": "Bengali",
+      "files": {
+        "poster": [
+          "bn/poster-phone.png",
+          "bn/poster-A4.png",
+          "bn/poster-A4.pdf",
+          "bn/poster-bw-check.png"
+        ],
+        "carousel": [
+          "bn/carousel/slide-1.png",
+          "bn/carousel/slide-2.png",
+          "bn/carousel/slide-3.png",
+          "bn/carousel/slide-4.png",
+          "bn/carousel/slide-5.png",
+          "bn/carousel/slide-6.png"
+        ],
+        "reel": [
+          "bn/reel.mp4",
+          "bn/reel.srt"
+        ]
+      },
+      "altText": {
+        "poster": "পার্ট-টাইম কাজ এবং ভিডিও লাইকের মাধ্যমে জালিয়াতি সংক্রান্ত সতর্কতামূলক পোস্টার।",
+        "carousel": "পার্ট-টাইম জব স্ক্যাম কীভাবে ঘটে এবং সুরক্ষার ব্যবস্থা নেওয়া যায় তার বিবরণ।"
+      },
+      "shareText": "ভিডিও লাইক করে আয়ের নামে পার্ট-টাইম কাজের প্রতারণা চলছে। শুরুতে ছোট পেমেন্ট দিয়ে বিশ্বাস জিতলেও পরে টাকা হাতায়। কোনো কাজের জন্য টাকা দেবেন না। সাইবার জালিয়াতির শিকার হলে দ্রুত কল করুন 1930।",
+      "reelSeconds": 32.4,
+      "reelRenderSeconds": 34,
+      "safetyAudit": []
+    }
+  },
+  "totalSeconds": 130
+}

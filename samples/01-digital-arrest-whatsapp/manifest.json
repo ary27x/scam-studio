@@ -1,0 +1,147 @@
+{
+  "brand": "EnfoldAI",
+  "aiProvider": "gemini",
+  "createdAt": "2026-12-04T07:14:31.797Z",
+  "input": {
+    "kind": "text",
+    "source": "text (SMS/WhatsApp message, offer, story, or advisory)"
+  },
+  "audience": "general",
+  "analysis": {
+    "isScamRelated": true,
+    "inputKind": "scam_itself",
+    "scamType": "Digital arrest scam",
+    "summary": "Scammers pose as law enforcement officers claiming an illegal parcel was confiscated in your name. They force you onto a Skype video call under fake digital arrest and coerce you into transferring money for verification.",
+    "hook": "Police will NEVER arrest you on video call",
+    "warningSigns": [
+      {
+        "sign": "Threats of immediate arrest over video call",
+        "icon": "video"
+      },
+      {
+        "sign": "Demands to transfer money for fund verification",
+        "icon": "rupee"
+      },
+      {
+        "sign": "Claims of illegal parcels linked to Aadhaar",
+        "icon": "package"
+      }
+    ],
+    "targets": "General public, particularly seniors and online users",
+    "whatToDo": [
+      "Disconnect the call immediately and do not transfer any funds.",
+      "Report the suspicious sender on Chakshu at sancharsaathi.gov.in.",
+      "Call 1930 or file a complaint at cybercrime.gov.in if you face financial loss."
+    ],
+    "messageSnippet": "Parcel seized with drugs, facing digital arrest",
+    "personNames": []
+  },
+  "safety": {
+    "redactions": {
+      "account_or_card": 1,
+      "ifsc": 1,
+      "phone": 1
+    },
+    "namesRemoved": 1,
+    "note": "Input images are never reused in outputs; links are defanged; advice only from 1930, cybercrime.gov.in and Chakshu (sancharsaathi.gov.in)."
+  },
+  "outputs": {
+    "hi": {
+      "language": "Hindi",
+      "files": {
+        "poster": [
+          "hi/poster-phone.png",
+          "hi/poster-A4.png",
+          "hi/poster-A4.pdf",
+          "hi/poster-bw-check.png"
+        ],
+        "carousel": [
+          "hi/carousel/slide-1.png",
+          "hi/carousel/slide-2.png",
+          "hi/carousel/slide-3.png",
+          "hi/carousel/slide-4.png",
+          "hi/carousel/slide-5.png",
+          "hi/carousel/slide-6.png",
+          "hi/carousel/slide-7.png"
+        ],
+        "reel": [
+          "hi/reel.mp4",
+          "hi/reel.srt"
+        ]
+      },
+      "altText": {
+        "poster": "डिजिटल अरेस्ट फ्रॉड के प्रति जागरूक करने वाला पोस्टर जिसमें बताया गया है कि वीडियो कॉल पर अरेस्ट की धमकी फर्जी है।",
+        "carousel": "डिजिटल अरेस्ट स्कैम की कार्यप्रणाली और बचाव के तरीके समझाने वाली चार स्लाइडों की श्रृंखला।"
+      },
+      "shareText": "सावधान रहें। पुलिस या अफसर कभी वीडियो कॉल पर अरेस्ट नहीं करते और न पैसे मांगते हैं। फर्जी कॉल आने पर तुरंत फोन काटें और 1930 पर शिकायत दर्ज कराएं।",
+      "reelSeconds": 31.4,
+      "reelRenderSeconds": 45,
+      "safetyAudit": []
+    },
+    "en": {
+      "language": "English",
+      "files": {
+        "poster": [
+          "en/poster-phone.png",
+          "en/poster-A4.png",
+          "en/poster-A4.pdf",
+          "en/poster-bw-check.png"
+        ],
+        "carousel": [
+          "en/carousel/slide-1.png",
+          "en/carousel/slide-2.png",
+          "en/carousel/slide-3.png",
+          "en/carousel/slide-4.png",
+          "en/carousel/slide-5.png",
+          "en/carousel/slide-6.png",
+          "en/carousel/slide-7.png"
+        ],
+        "reel": [
+          "en/reel.mp4",
+          "en/reel.srt"
+        ]
+      },
+      "altText": {
+        "poster": "Poster warning against digital arrest scam showing video call threats, fake parcel claims, and money demands.",
+        "carousel": "Carousel explaining digital arrest scams, fake parcel alerts, money transfer pressure, and advice to disconnect."
+      },
+      "shareText": "Scammers pose as police on video calls claiming illegal parcels in your name. Real police never demand money online. Disconnect immediately. Report fraud on 1930.",
+      "reelSeconds": 32.5,
+      "reelRenderSeconds": 50,
+      "safetyAudit": []
+    },
+    "ta": {
+      "language": "Tamil",
+      "files": {
+        "poster": [
+          "ta/poster-phone.png",
+          "ta/poster-A4.png",
+          "ta/poster-A4.pdf",
+          "ta/poster-bw-check.png"
+        ],
+        "carousel": [
+          "ta/carousel/slide-1.png",
+          "ta/carousel/slide-2.png",
+          "ta/carousel/slide-3.png",
+          "ta/carousel/slide-4.png",
+          "ta/carousel/slide-5.png",
+          "ta/carousel/slide-6.png",
+          "ta/carousel/slide-7.png"
+        ],
+        "reel": [
+          "ta/reel.mp4",
+          "ta/reel.srt"
+        ]
+      },
+      "altText": {
+        "poster": "டிஜிட்டல் அரஸ்ட் மோசடி பற்றிய விழிப்புணர்வு போஸ்டர். வீடியோ காலில் கைது செய்ய மிரட்டுவது மற்றும் பணம் கேட்பது மோசடியின் அறிகுறிகள் என விளக்குகிறது.",
+        "carousel": "டிஜிட்டல் அரஸ்ட் மோசடி எவ்வாறு நடக்கிறது மற்றும் அதிலிருந்து தப்பிக்கும் வழிகளை விளக்கும் ஸ்லைடுகள்."
+      },
+      "shareText": "வீடியோ காலில் உங்களை கைது செய்யப்போவதாக மிரட்டி பணம் பறிக்கும் டிஜிட்டல் அரஸ்ட் மோசடி பரவி வருகிறது. பயப்படாமல் அழைப்பை துண்டித்து 1930 எண்ணை அழைத்து புகார் அளியுங்கள்.",
+      "reelSeconds": 35,
+      "reelRenderSeconds": 41,
+      "safetyAudit": []
+    }
+  },
+  "totalSeconds": 171
+}

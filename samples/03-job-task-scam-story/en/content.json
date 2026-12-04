@@ -1,0 +1,66 @@
+{
+  "scamType": "Part Time Job Scam",
+  "snippet": null,
+  "poster": {
+    "headline": "No Real Job Pays For Likes",
+    "subhead": "Scammers offer money for simple online tasks to rob you",
+    "signs": [
+      "High pay promised for simple likes",
+      "Small initial payouts build fake trust",
+      "Demands payment to withdraw your earnings"
+    ],
+    "action": "Never pay money upfront to earn money"
+  },
+  "carousel": [
+    {
+      "title": "Easy Tasks Promised",
+      "body": "They offer big money for liking videos",
+      "icon": "briefcase"
+    },
+    {
+      "title": "Fake Small Payouts",
+      "body": "They pay small money to gain trust",
+      "icon": "rupee"
+    },
+    {
+      "title": "Demand For Money",
+      "body": "They ask cash to release earnings",
+      "icon": "lock"
+    },
+    {
+      "title": "Stop And Report",
+      "body": "Never pay upfront to get paid",
+      "icon": "shield"
+    }
+  ],
+  "reel": {
+    "hook": "Are you getting paid to like videos",
+    "scenes": [
+      {
+        "title": "Easy Job Trap",
+        "say": "Scammers promise high daily income just for liking online videos",
+        "icon": "briefcase"
+      },
+      {
+        "title": "Small Payouts",
+        "say": "They send small initial payments to build fake trust with you",
+        "icon": "rupee"
+      },
+      {
+        "title": "The Big Loss",
+        "say": "Later they ask for deposit money before letting you withdraw earnings",
+        "icon": "lock"
+      },
+      {
+        "title": "Stay Safe",
+        "say": "Never pay upfront for job tasks and report scams to 1930",
+        "icon": "shield"
+      }
+    ]
+  },
+  "altText": {
+    "poster": "Awareness poster warning about part-time job task scams offering easy money for liking videos, explaining warning signs and advising never to pay upfront.",
+    "carousel": "Slide deck detailing how task scams operate: promising high pay for likes, giving small payouts, demanding money to withdraw, and safety tips."
+  },
+  "shareText": "Scammers are offering easy money for liking videos and demanding fees to release earnings. Never pay upfront to get a job. If scammed, report immediately to 1930."
+}

@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:04,380
+Banks never ask OTP for KYC updates
+
+2
+00:00:04,430 --> 00:00:09,240
+Did you get an SMS saying your bank account will be blocked today?
+
+3
+00:00:09,290 --> 00:00:14,630
+Never click on any link sent in an SMS for updating KYC.
+
+4
+00:00:14,680 --> 00:00:19,660
+Never share your OTP with anyone claiming to be a bank officer.
+
+5
+00:00:19,710 --> 00:00:25,770
+If you lost money, immediately call 1930 to report cyber crime.
+
+6
+00:00:25,820 --> 00:00:33,860
+If you are cheated, call 1930 right away. Share this warning with your family.

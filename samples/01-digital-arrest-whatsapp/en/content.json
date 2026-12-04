@@ -1,0 +1,66 @@
+{
+  "scamType": "Digital Arrest Scam",
+  "snippet": "Parcel seized with drugs, facing digital arrest",
+  "poster": {
+    "headline": "Police Never Arrest On Video Call",
+    "subhead": "Scammers pretend to be police to steal your money",
+    "signs": [
+      "Threats of arrest on video call",
+      "Fake parcel claims with your Aadhaar",
+      "Demands for money to verify funds"
+    ],
+    "action": "Disconnect call immediately and call 1930"
+  },
+  "carousel": [
+    {
+      "title": "Fake Police Video Call",
+      "body": "Scammers threaten arrest on video call",
+      "icon": "video"
+    },
+    {
+      "title": "Illegal Parcel Claim",
+      "body": "They link fake parcels to Aadhaar",
+      "icon": "package"
+    },
+    {
+      "title": "Demand For Money",
+      "body": "They ask money for fund verification",
+      "icon": "rupee"
+    },
+    {
+      "title": "Cut Call Immediately",
+      "body": "Real police never demand money online",
+      "icon": "ban"
+    }
+  ],
+  "reel": {
+    "hook": "Police will never arrest on video call",
+    "scenes": [
+      {
+        "title": "Fake Video Arrest",
+        "say": "Scammers call on video posing as police and threaten immediate arrest.",
+        "icon": "video"
+      },
+      {
+        "title": "Illegal Parcel Scam",
+        "say": "They claim an illegal parcel was found linked to your Aadhaar number.",
+        "icon": "package"
+      },
+      {
+        "title": "Money Demands",
+        "say": "They pressure you to transfer money urgently for verification.",
+        "icon": "rupee"
+      },
+      {
+        "title": "Cut Call Now",
+        "say": "Disconnect immediately and call 1930 to report cyber fraud.",
+        "icon": "ban"
+      }
+    ]
+  },
+  "altText": {
+    "poster": "Poster warning against digital arrest scam showing video call threats, fake parcel claims, and money demands.",
+    "carousel": "Carousel explaining digital arrest scams, fake parcel alerts, money transfer pressure, and advice to disconnect."
+  },
+  "shareText": "Scammers pose as police on video calls claiming illegal parcels in your name. Real police never demand money online. Disconnect immediately. Report fraud on 1930."
+}

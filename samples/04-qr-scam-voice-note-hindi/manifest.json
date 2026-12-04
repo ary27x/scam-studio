@@ -1,0 +1,136 @@
+{
+  "brand": "EnfoldAI",
+  "aiProvider": "gemini",
+  "createdAt": "2026-12-04T07:21:30.207Z",
+  "input": {
+    "kind": "audio",
+    "source": "transcript of a phone call recording or voice note (may be Hindi/English/Hinglish)"
+  },
+  "audience": "shopkeepers",
+  "analysis": {
+    "isScamRelated": true,
+    "inputKind": "about_a_scam",
+    "scamType": "UPI QR Code scam",
+    "summary": "A fraudster contacts a shopkeeper claiming to send money via UPI and asks them to scan a QR code and enter their PIN. Instead of receiving money, entering the UPI PIN causes funds to be immediately debited from the victim's bank account.",
+    "hook": "Never enter UPI PIN to receive money",
+    "warningSigns": [
+      {
+        "sign": "Asking to scan QR code to receive money",
+        "icon": "qr"
+      },
+      {
+        "sign": "Asking for UPI PIN during payment receipt",
+        "icon": "otp"
+      }
+    ],
+    "targets": "Shopkeepers, small business owners, and individuals receiving online payments",
+    "whatToDo": [
+      "Remember that entering a UPI PIN always sends money, it is never required to receive money.",
+      "Report financial fraud immediately to the National Cyber Crime Helpline at 1930 or online at cybercrime.gov.in.",
+      "Report fraudulent numbers or messages on the Chakshu facility at sancharsaathi.gov.in."
+    ],
+    "messageSnippet": null,
+    "personNames": []
+  },
+  "safety": {
+    "redactions": {},
+    "namesRemoved": 0,
+    "note": "Input images are never reused in outputs; links are defanged; advice only from 1930, cybercrime.gov.in and Chakshu (sancharsaathi.gov.in)."
+  },
+  "outputs": {
+    "hi": {
+      "language": "Hindi",
+      "files": {
+        "poster": [
+          "hi/poster-phone.png",
+          "hi/poster-A4.png",
+          "hi/poster-A4.pdf",
+          "hi/poster-bw-check.png"
+        ],
+        "carousel": [
+          "hi/carousel/slide-1.png",
+          "hi/carousel/slide-2.png",
+          "hi/carousel/slide-3.png",
+          "hi/carousel/slide-4.png",
+          "hi/carousel/slide-5.png",
+          "hi/carousel/slide-6.png"
+        ],
+        "reel": [
+          "hi/reel.mp4",
+          "hi/reel.srt"
+        ]
+      },
+      "altText": {
+        "poster": "दुकानदारों के लिए QR कोड और UPI PIN फ्रॉड से बचने की चेतावनी वाला पोस्टर।",
+        "carousel": "UPI QR कोड स्कैम से बचने के तरीके बताने वाली चार स्लाइड की जानकारी।"
+      },
+      "shareText": "दुकानदार भाइयों ध्यान दें। पैसे लेने के लिए कभी QR स्कैन न करें और PIN न डालें। PIN डालते ही पैसे कट जाएंगे। साइबर फ्रॉड होने पर तुरंत 1930 पर कॉल करें।",
+      "reelSeconds": 32.6,
+      "reelRenderSeconds": 40,
+      "safetyAudit": []
+    },
+    "mr": {
+      "language": "Marathi",
+      "files": {
+        "poster": [
+          "mr/poster-phone.png",
+          "mr/poster-A4.png",
+          "mr/poster-A4.pdf",
+          "mr/poster-bw-check.png"
+        ],
+        "carousel": [
+          "mr/carousel/slide-1.png",
+          "mr/carousel/slide-2.png",
+          "mr/carousel/slide-3.png",
+          "mr/carousel/slide-4.png",
+          "mr/carousel/slide-5.png",
+          "mr/carousel/slide-6.png"
+        ],
+        "reel": [
+          "mr/reel.mp4",
+          "mr/reel.srt"
+        ]
+      },
+      "altText": {
+        "poster": "UPI QR कोड फसवणुकीची माहिती देणारे आणि सावध राहण्याचे उपाय सांगणारे पोस्टर.",
+        "carousel": "UPI QR कोड स्कॅम कसा होतो आणि त्यापासून कसे वाचावे हे दर्शवणारी चित्रे."
+      },
+      "shareText": "सावध रहा! UPI वर पैसे स्वीकारताना कधीही QR स्कॅन करू नका किंवा PIN टाकू नका. PIN फक्त पैसे पाठवण्यासाठी असतो. सायबर फसवणूक झाल्यास लगेच १९३० वर कॉल करा.",
+      "reelSeconds": 33.9,
+      "reelRenderSeconds": 42,
+      "safetyAudit": []
+    },
+    "te": {
+      "language": "Telugu",
+      "files": {
+        "poster": [
+          "te/poster-phone.png",
+          "te/poster-A4.png",
+          "te/poster-A4.pdf",
+          "te/poster-bw-check.png"
+        ],
+        "carousel": [
+          "te/carousel/slide-1.png",
+          "te/carousel/slide-2.png",
+          "te/carousel/slide-3.png",
+          "te/carousel/slide-4.png",
+          "te/carousel/slide-5.png",
+          "te/carousel/slide-6.png"
+        ],
+        "reel": [
+          "te/reel.mp4",
+          "te/reel.srt"
+        ]
+      },
+      "altText": {
+        "poster": "యూపీఐ క్యూఆర్‌ కోడ్ మోసం గురించి వివరించే పోస్టర్. డబ్బులు పొందడానికి PIN లేదా క్యూఆర్‌ స్కాన్ అవసరం లేదని హెచ్చరిస్తుంది.",
+        "carousel": "క్యూఆర్‌ కోడ్ మోసం ఎలా జరుగుతుందో వివరిస్తూ, మోసపోకుండా ఉండటానికి తీసుకోవాల్సిన జాగ్రత్తల సమాచారం."
+      },
+      "shareText": "వ్యాపారులారా జాగ్రత్త. డబ్బులు పొందడానికి UPI PIN కొట్టనవసరం లేదు. కస్టమర్ క్యూఆర్ స్కాన్ చేయమంటే నమ్మకండి. సరుకులు ఇచ్చే ముందు మీ యాప్‌లో డబ్బులు వచ్చాయో లేదో చూడండి. సైబర్ మోసం జరిగితే 1930 కి ఫోన్ చేయండి.",
+      "reelSeconds": 28.1,
+      "reelRenderSeconds": 39,
+      "safetyAudit": []
+    }
+  },
+  "totalSeconds": 177
+}
