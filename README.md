@@ -39,6 +39,15 @@ Use **Node.js 26+**, **npm 11+**, and a Gemini or Anthropic API key. Gemini is r
 
 On Linux, run `npx playwright install --with-deps chromium` if Chromium needs system packages. The first audio job downloads the Whisper model to `.cache/models`. Reel narration uses an online speech service.
 
+| Setting | When it matters |
+| --- | --- |
+| `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` | Required for generation. The assistant uses Gemini and needs `GEMINI_API_KEY`. |
+| `GEMINI_MODEL`, `CLAUDE_MODEL`, `WHISPER_MODEL` | Optional model overrides. Defaults are listed in [`.env.example`](.env.example). |
+| `PORT` | Optional server port. Defaults to `3000`. |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SCAM_DB_MIN_REPORTS` | Optional [Scam Database](#optional-scam-database) settings. |
+
+If the page loads but a new feature still returns a 404, restart the Express server from the updated checkout. Run `npm ci` again if the lockfile changed. Restart the server after editing `.env` so the process loads the new settings.
+
 ## In the Studio
 
 - **Input.** Paste an SMS, chat, or written story. Upload a screenshot or recording, record a voice note in the browser, or provide a public news article or advisory URL. Select the spoken language for audio input.
@@ -98,6 +107,13 @@ Run `npm run verify` for Biome lint and format checks, TypeScript, frontend vali
 [GitHub Actions](.github/workflows/ci-cd.yml) runs the checks, tests the browser flow, and builds and smoke-tests the [Docker image](Dockerfile). Pushes to `main` also publish the tested image to GHCR and trigger deployment when a `DEPLOY_HOOK_URL` secret is configured. Keep deploy-hook URLs and provider credentials in server or GitHub secret settings.
 
 The web server runs generation jobs one at a time, keeps job status in memory, and serves generated files from `output/`. For a Docker deployment, use one app instance and mount `/app/output` if files should survive container replacement. The web output routes have no per-user access controls, so use demo inputs and restrict access before handling private reports on a hosted instance.
+
+To build and run the image locally from the repository root:
+
+```bash
+docker build -t scam-studio .
+docker run --rm --env-file .env -e PORT=3000 -p 127.0.0.1:3000:3000 -v scam-studio-output:/app/output scam-studio
+```
 
 ## Project map
 
