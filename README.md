@@ -97,7 +97,7 @@ When someone submits a **typed or pasted text report** in the web Studio, the ph
 - **Never blocks the Studio:** if Supabase is down or not configured, the warning content is still produced. The CLI (used for `samples/`) never writes to the database.
 
 Setup:
-1. Create a Supabase project, open the SQL editor and run [`supabase/migrations/001_scam_entities.sql`](supabase/migrations/001_scam_entities.sql).
+1. Create a Supabase project, open the SQL editor and run [`supabase/migrations/001_scam_entities.sql`](supabase/migrations/001_scam_entities.sql), then [`002_scam_entities_grants.sql`](supabase/migrations/002_scam_entities_grants.sql) (newer Supabase projects need explicit table permissions).
 2. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to `.env`. The key is used only by the server; the browser reads through `/api/scam-db`. Optionally set `SCAM_DB_MIN_REPORTS` to hide entities until several people have reported them.
 3. Restart the server.
 
