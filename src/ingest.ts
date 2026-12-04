@@ -25,7 +25,11 @@ export interface Normalized {
 }
 
 const IMG_EXT: Record<string, "image/png" | "image/jpeg" | "image/webp" | "image/gif"> = {
-  ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
 };
 const AUDIO_EXT = [".mp3", ".wav", ".m4a", ".ogg", ".opus", ".webm", ".aac", ".flac", ".mp4"];
 
@@ -75,7 +79,10 @@ async function fetchArticle(url: string): Promise<string> {
   const html = await res.text();
   const dom = new JSDOM(html, { url });
   const art = new Readability(dom.window.document).parse();
-  const text = `${art?.title ?? ""}\n\n${art?.textContent ?? dom.window.document.body.textContent ?? ""}`.replace(/\s+\n/g, "\n").replace(/[ \t]+/g, " ").trim();
+  const text = `${art?.title ?? ""}\n\n${art?.textContent ?? dom.window.document.body.textContent ?? ""}`
+    .replace(/\s+\n/g, "\n")
+    .replace(/[ \t]+/g, " ")
+    .trim();
   return text.slice(0, 15000);
 }
 

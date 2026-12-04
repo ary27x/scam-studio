@@ -13,7 +13,8 @@
 
   const I = {
     bot: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M8 9h.01M16 9h.01"/><rect x="4" y="5" width="16" height="12" rx="3"/><path d="M9 13c.8.7 1.8 1 3 1s2.2-.3 3-1M8 17v4l4-4"/></svg>',
-    spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>',
+    spark:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>',
     send: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
     min: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
     reset: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
@@ -50,21 +51,51 @@
   document.body.classList.add("has-asst");
 
   const $ = (s) => root.querySelector(s);
-  const fab = $(".asst-fab"), panel = $(".asst-panel"), log = $(".asst-log"), form = $(".asst-form"), input = $("#asst-input"), sendBtn = $(".asst-send");
+  const fab = $(".asst-fab"),
+    panel = $(".asst-panel"),
+    log = $(".asst-log"),
+    form = $(".asst-form"),
+    input = $("#asst-input"),
+    sendBtn = $(".asst-send");
 
   // ---------- tiny, safe Markdown: escape first, then **bold**, numbered and bullet lists ----------
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g, "$1<em>$2</em>");
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const inline = (s) =>
+    esc(s)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g, "$1<em>$2</em>");
   function md(text) {
-    const out = []; let list = null;
-    const close = () => { if (list) { out.push(`</${list}>`); list = null; } };
+    const out = [];
+    let list = null;
+    const close = () => {
+      if (list) {
+        out.push(`</${list}>`);
+        list = null;
+      }
+    };
     for (const raw of String(text).replace(/\r/g, "").split("\n")) {
       const line = raw.trim();
-      const ol = line.match(/^(\d+)[.)]\s+(.*)$/), ul = line.match(/^[-*•]\s+(.*)$/);
-      if (ol) { if (list !== "ol") { close(); out.push("<ol>"); list = "ol"; } out.push(`<li>${inline(ol[2])}</li>`); }
-      else if (ul) { if (list !== "ul") { close(); out.push("<ul>"); list = "ul"; } out.push(`<li>${inline(ul[1])}</li>`); }
-      else if (!line) close();
-      else { close(); out.push(`<p>${inline(line.replace(/^#+\s*/, ""))}</p>`); }
+      const ol = line.match(/^(\d+)[.)]\s+(.*)$/),
+        ul = line.match(/^[-*•]\s+(.*)$/);
+      if (ol) {
+        if (list !== "ol") {
+          close();
+          out.push("<ol>");
+          list = "ol";
+        }
+        out.push(`<li>${inline(ol[2])}</li>`);
+      } else if (ul) {
+        if (list !== "ul") {
+          close();
+          out.push("<ul>");
+          list = "ul";
+        }
+        out.push(`<li>${inline(ul[1])}</li>`);
+      } else if (!line) close();
+      else {
+        close();
+        out.push(`<p>${inline(line.replace(/^#+\s*/, ""))}</p>`);
+      }
     }
     close();
     return out.join("");
@@ -76,8 +107,14 @@
     el.innerHTML = m.role === "user" ? `<p>${esc(m.text).replace(/\n/g, "<br>")}</p>` : md(m.text);
     if (m.error) {
       const b = document.createElement("button");
-      b.type = "button"; b.className = "asst-retry"; b.innerHTML = `${I.reset}Try again`;
-      b.onclick = () => { state.messages = state.messages.filter((x) => x !== m); render(); ask(); };
+      b.type = "button";
+      b.className = "asst-retry";
+      b.innerHTML = `${I.reset}Try again`;
+      b.onclick = () => {
+        state.messages = state.messages.filter((x) => x !== m);
+        render();
+        ask();
+      };
       el.appendChild(b);
     }
     return el;
@@ -105,13 +142,22 @@
     t.innerHTML = "<span></span><span></span><span></span>";
     return t;
   }
-  const scrollDown = () => requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+  const scrollDown = () =>
+    requestAnimationFrame(() => {
+      log.scrollTop = log.scrollHeight;
+    });
 
   // ---------- talking to the server ----------
   async function ask() {
-    pending = true; updateSend();
-    const t = typing(); log.appendChild(t); scrollDown();
-    const history = state.messages.filter((m) => !m.error).slice(-MAX_SEND).map(({ role, text }) => ({ role, text }));
+    pending = true;
+    updateSend();
+    const t = typing();
+    log.appendChild(t);
+    scrollDown();
+    const history = state.messages
+      .filter((m) => !m.error)
+      .slice(-MAX_SEND)
+      .map(({ role, text }) => ({ role, text }));
     let reply;
     try {
       const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history }) });
@@ -120,9 +166,12 @@
     } catch {
       reply = { role: "model", error: true, text: "Couldn't reach the assistant. Check your connection and try again." };
     }
-    pending = false; t.remove();
+    pending = false;
+    t.remove();
     state.messages.push(reply);
-    log.appendChild(bubble(reply, true)); scrollDown(); updateSend();
+    log.appendChild(bubble(reply, true));
+    scrollDown();
+    updateSend();
     if (state.open && !matchMedia("(pointer:coarse)").matches) input.focus({ preventScroll: true });
   }
 
@@ -134,8 +183,11 @@
     const first = !state.messages.length;
     const m = { role: "user", text: text.slice(0, 2000) };
     state.messages.push(m);
-    if (first) render(); else log.appendChild(bubble(m, true));
-    input.value = ""; autosize(); scrollDown();
+    if (first) render();
+    else log.appendChild(bubble(m, true));
+    input.value = "";
+    autosize();
+    scrollDown();
     ask();
   }
 
@@ -148,22 +200,45 @@
     $(".asst-fab-label").textContent = open ? "Close" : "Ask Assistant";
     panel.setAttribute("aria-hidden", String(!open));
     panel.inert = !open;
-    if (open) { scrollDown(); if (focus) setTimeout(() => input.focus({ preventScroll: true }), 180); }
-    else if (focus) fab.focus({ preventScroll: true });
+    if (open) {
+      scrollDown();
+      if (focus) setTimeout(() => input.focus({ preventScroll: true }), 180);
+    } else if (focus) fab.focus({ preventScroll: true });
   }
 
-  const autosize = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 130) + "px"; updateSend(); };
-  const updateSend = () => { sendBtn.disabled = pending || !input.value.trim(); };
+  const autosize = () => {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 130) + "px";
+    updateSend();
+  };
+  const updateSend = () => {
+    sendBtn.disabled = pending || !input.value.trim();
+  };
 
   fab.onclick = () => setOpen(!state.open);
   $('[data-act="min"]').onclick = () => setOpen(false);
-  $('[data-act="reset"]').onclick = () => { if (pending) return; state.messages = []; render(); input.focus(); };
-  form.onsubmit = (e) => { e.preventDefault(); send(input.value); };
+  $('[data-act="reset"]').onclick = () => {
+    if (pending) return;
+    state.messages = [];
+    render();
+    input.focus();
+  };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    send(input.value);
+  };
   input.addEventListener("input", autosize);
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(input.value); }
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      send(input.value);
+    }
   });
-  panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); } });
+  // Escape minimizes the chat wherever focus is, unless one of the page's own modal dialogs is open (Escape belongs to it).
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !state.open || document.querySelector("dialog[open]")) return;
+    setOpen(false, { focus: panel.contains(document.activeElement) || document.activeElement === fab });
+  });
 
   render();
   panel.inert = true;

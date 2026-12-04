@@ -4,14 +4,32 @@
 import { LANGS, type LangCode } from "./config.js";
 
 export type StageStatus = "pending" | "active" | "done" | "error" | "skipped";
-export interface Stage { id: string; group: string; label: string; status: StageStatus; detail?: string; weight: number; fraction?: number }
-export interface LiveInfo { lang: string; language: string; framesDone: number; framesTotal: number; reelSeconds: number }
-export interface ProgressSnapshot { percent: number; stages: Stage[]; live: LiveInfo | null; startedAt: number; endedAt?: number }
+export interface Stage {
+  id: string;
+  group: string;
+  label: string;
+  status: StageStatus;
+  detail?: string;
+  weight: number;
+  fraction?: number;
+}
+export interface LiveInfo {
+  lang: string;
+  language: string;
+  framesDone: number;
+  framesTotal: number;
+  reelSeconds: number;
+}
+export interface ProgressSnapshot {
+  percent: number;
+  stages: Stage[];
+  live: LiveInfo | null;
+  startedAt: number;
+  endedAt?: number;
+}
 
 /** Events the pipeline emits. `stage` ids: read, analyze, scamdb, write, <lang>:poster|carousel|voice|reel|done */
-export type ProgressEvent =
-  | { stage: string; status: StageStatus; detail?: string; label?: string }
-  | { frames: { lang: string; done: number; total: number; seconds: number } };
+export type ProgressEvent = { stage: string; status: StageStatus; detail?: string; label?: string } | { frames: { lang: string; done: number; total: number; seconds: number } };
 
 type Format = "reel" | "carousel" | "poster";
 
@@ -74,7 +92,7 @@ export class ProgressTracker {
 
   snapshot(): ProgressSnapshot {
     const total = this.stages.reduce((a, s) => a + s.weight, 0) || 1;
-    const got = this.stages.reduce((a, s) => a + s.weight * (s.status === "done" || s.status === "skipped" ? 1 : s.status === "active" ? s.fraction ?? 0 : 0), 0);
+    const got = this.stages.reduce((a, s) => a + s.weight * (s.status === "done" || s.status === "skipped" ? 1 : s.status === "active" ? (s.fraction ?? 0) : 0), 0);
     const finished = this.endedAt !== undefined && this.stages.every((s) => s.status === "done" || s.status === "skipped");
     // Never show 100% until the job has really finished.
     const percent = finished ? 100 : Math.min(99, Math.floor((got / total) * 100));

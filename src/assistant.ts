@@ -3,7 +3,9 @@
 import { geminiChat } from "./llm.js";
 import { LANGS, OFFICIAL } from "./config.js";
 
-const LANG_LIST = Object.values(LANGS).map((l) => `${l.name} (${l.native})`).join(", ");
+const LANG_LIST = Object.values(LANGS)
+  .map((l) => `${l.name} (${l.native})`)
+  .join(", ");
 
 export const ASSISTANT_SYSTEM = `You are "Scam Studio Assistant", the built-in help assistant on the Scam Studio website by EnfoldAI.
 Your job: help visitors understand and use Scam Studio. Explain features, guide them step by step, explain buttons and error messages, and point people to official help when they have been cheated.
@@ -90,7 +92,10 @@ Scam Studio does not file official complaints and is not connected to the police
 - Video won't share directly / **Share media** missing: some browsers (often desktop) can't share files; use the download links in the share panel and attach the file in the app, or copy the caption.
 `;
 
-export interface ChatTurn { role: "user" | "model"; text: string }
+export interface ChatTurn {
+  role: "user" | "model";
+  text: string;
+}
 
 export const CHAT_LIMITS = { turns: 24, chars: 2000 };
 

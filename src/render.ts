@@ -13,8 +13,11 @@ import type { Analysis, Content } from "./llm.js";
 // ---------- fonts & icons ----------
 const NM = path.resolve("node_modules");
 const FONT_PKGS: [string, string][] = [
-  ["noto-sans", "Noto Sans"], ["noto-sans-devanagari", "Noto Sans Devanagari"], ["noto-sans-tamil", "Noto Sans Tamil"],
-  ["noto-sans-bengali", "Noto Sans Bengali"], ["noto-sans-telugu", "Noto Sans Telugu"],
+  ["noto-sans", "Noto Sans"],
+  ["noto-sans-devanagari", "Noto Sans Devanagari"],
+  ["noto-sans-tamil", "Noto Sans Tamil"],
+  ["noto-sans-bengali", "Noto Sans Bengali"],
+  ["noto-sans-telugu", "Noto Sans Telugu"],
 ];
 const SUBSETS = /-(latin|latin-ext|devanagari|tamil|bengali|telugu)-(400|700|800)-normal\.woff2$/;
 let fontCss = "";
@@ -116,7 +119,12 @@ h1{font-size:112rem;line-height:1.22;font-weight:800}
   return doc(css, body, lang);
 }
 
-interface Slide { kind: "hook" | "snippet" | "content" | "help"; title?: string; body?: string; icon?: string }
+interface Slide {
+  kind: "hook" | "snippet" | "content" | "help";
+  title?: string;
+  body?: string;
+  icon?: string;
+}
 
 function slideHtml(s: Slide, idx: number, total: number, a: Analysis, lang: LangCode, c: Content): string {
   const L = LANGS[lang].labels;
@@ -167,7 +175,15 @@ export function buildSlides(c: Content, a: Analysis, lang: LangCode): Slide[] {
 }
 
 // ---------- reel ----------
-export interface Scene { kind: "hook" | "content" | "end"; title: string; say: string; icon?: string; start: number; dur: number; audio: string }
+export interface Scene {
+  kind: "hook" | "content" | "end";
+  title: string;
+  say: string;
+  icon?: string;
+  start: number;
+  dur: number;
+  audio: string;
+}
 
 function reelHtml(scenes: Scene[], a: Analysis, lang: LangCode, scamType: string): string {
   const L = LANGS[lang].labels;
@@ -193,12 +209,20 @@ body{background:var(--ink)}
 .s-hook~.prog,.s-end~.prog{background:var(--ink)}
 .wm{position:absolute;top:40rem;right:50rem;z-index:6;font-size:40rem;font-weight:800;padding:10rem 22rem;border-radius:12rem;background:var(--ink);color:#fff}
 .wm b{color:var(--y)}`;
-  const capHtml = (say: string) => `<div class="cap">${say.split(/\s+/).map((w) => `<span class="w">${esc(w)}</span>`).join(" ")}</div>`;
-  const sceneHtml = scenes.map((s, i) => {
-    if (s.kind === "hook") return `<div class="scene s-hook" id="s${i}"><div class="bar">${icon("alert")} <span>${esc(L.alert)}</span></div><div class="mid"><div class="pill">${esc(scamType)}</div><div class="hook anim">${esc(s.title)}</div></div>${capHtml(s.say)}</div>`;
-    if (s.kind === "content") return `<div class="scene s-content" id="s${i}"><div class="mid"><div class="hero anim">${icon(s.icon)}</div><div class="ttl anim">${esc(s.title)}</div></div>${capHtml(s.say)}</div>`;
-    return `<div class="scene s-end" id="s${i}"><div class="mid"><div class="line">${esc(L.callNow)}</div><div class="n1930 anim">${icon("phone")}<span class="n">${OFFICIAL.helpline}</span></div><div class="line">${OFFICIAL.portal}<br>Chakshu · ${OFFICIAL.chakshu}</div><div class="line">${esc(L.share)}</div><div class="hook" style="font-size:90rem">${BRAND}</div></div>${capHtml(s.say)}</div>`;
-  }).join("");
+  const capHtml = (say: string) =>
+    `<div class="cap">${say
+      .split(/\s+/)
+      .map((w) => `<span class="w">${esc(w)}</span>`)
+      .join(" ")}</div>`;
+  const sceneHtml = scenes
+    .map((s, i) => {
+      if (s.kind === "hook")
+        return `<div class="scene s-hook" id="s${i}"><div class="bar">${icon("alert")} <span>${esc(L.alert)}</span></div><div class="mid"><div class="pill">${esc(scamType)}</div><div class="hook anim">${esc(s.title)}</div></div>${capHtml(s.say)}</div>`;
+      if (s.kind === "content")
+        return `<div class="scene s-content" id="s${i}"><div class="mid"><div class="hero anim">${icon(s.icon)}</div><div class="ttl anim">${esc(s.title)}</div></div>${capHtml(s.say)}</div>`;
+      return `<div class="scene s-end" id="s${i}"><div class="mid"><div class="line">${esc(L.callNow)}</div><div class="n1930 anim">${icon("phone")}<span class="n">${OFFICIAL.helpline}</span></div><div class="line">${OFFICIAL.portal}<br>Chakshu · ${OFFICIAL.chakshu}</div><div class="line">${esc(L.share)}</div><div class="hook" style="font-size:90rem">${BRAND}</div></div>${capHtml(s.say)}</div>`;
+    })
+    .join("");
   const total = scenes.reduce((m, s) => Math.max(m, s.start + s.dur), 0);
   const js = `<script>
 const S=${JSON.stringify(scenes.map((s) => ({ start: s.start, dur: s.dur })))};const T=${total};
@@ -257,7 +281,10 @@ async function shoot(html: string, htmlPath: string, w: number, h: number, outs:
   await ctx.close();
 }
 
-export interface RenderResult { files: string[]; reel?: { duration: number } }
+export interface RenderResult {
+  files: string[];
+  reel?: { duration: number };
+}
 
 export async function renderPoster(c: Content, a: Analysis, lang: LangCode, dir: string): Promise<string[]> {
   const html = posterHtml(c, a, lang);
@@ -311,11 +338,14 @@ export async function renderReel(c: Content, a: Analysis, lang: LangCode, dir: s
   for (let i = 0; i < plan.length; i++) {
     const d = await mediaDuration(audios[i]);
     const pad = plan[i].kind === "end" ? 1.2 : 0.35;
-    let dur = Math.max(d + pad, plan[i].kind === "hook" ? 1.6 : 2.2);
+    const dur = Math.max(d + pad, plan[i].kind === "hook" ? 1.6 : 2.2);
     scenes.push({ ...plan[i], start: t, dur, audio: audios[i] });
     t += dur;
   }
-  if (t < 15) { scenes[scenes.length - 1].dur += 15 - t; t = 15; }
+  if (t < 15) {
+    scenes[scenes.length - 1].dur += 15 - t;
+    t = 15;
+  }
   const total = t;
 
   const htmlPath = path.join(work, "reel.html");
@@ -332,8 +362,31 @@ export async function renderReel(c: Content, a: Analysis, lang: LangCode, dir: s
   audios.forEach((au) => args.push("-i", au));
   const delays = scenes.map((s, i) => `[${i + 1}:a]adelay=${Math.round(s.start * 1000)}:all=1[a${i}]`).join(";");
   const mix = `${delays};${scenes.map((_, i) => `[a${i}]`).join("")}amix=inputs=${scenes.length}:normalize=0,apad[aout]`;
-  args.push("-filter_complex", mix, "-map", "0:v", "-map", "[aout]", "-t", total.toFixed(2),
-    "-c:v", "libx264", "-preset", "veryfast", "-crf", "27", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", mp4 + ".tmp.mp4");
+  args.push(
+    "-filter_complex",
+    mix,
+    "-map",
+    "0:v",
+    "-map",
+    "[aout]",
+    "-t",
+    total.toFixed(2),
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "27",
+    "-pix_fmt",
+    "yuv420p",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "96k",
+    "-movflags",
+    "+faststart",
+    mp4 + ".tmp.mp4",
+  );
   const ff = spawn(FFMPEG, args, { stdio: ["pipe", "ignore", "pipe"] });
   let ffErr = "";
   ff.stderr.on("data", (d) => (ffErr += d.toString()));
@@ -360,7 +413,10 @@ export async function renderReel(c: Content, a: Analysis, lang: LangCode, dir: s
 
 function ts(s: number): string {
   const ms = Math.round(s * 1000);
-  const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000), sec = Math.floor((ms % 60000) / 1000), r = ms % 1000;
+  const h = Math.floor(ms / 3600000),
+    m = Math.floor((ms % 3600000) / 60000),
+    sec = Math.floor((ms % 60000) / 1000),
+    r = ms % 1000;
   const p = (n: number, l = 2) => String(n).padStart(l, "0");
   return `${p(h)}:${p(m)}:${p(sec)},${p(r, 3)}`;
 }

@@ -5,9 +5,7 @@ const SAFE_NUMBERS = new Set(["1930", "112", "100", "181", "1098", "14422"]);
 
 // Turn any link into a non-clickable form, e.g. hxxp://fake-sbi[.]in
 export function defangUrl(u: string): string {
-  return u
-    .replace(/^https?/i, (m) => m.toLowerCase().replace("http", "hxxp"))
-    .replace(/\./g, "[.]");
+  return u.replace(/^https?/i, (m) => m.toLowerCase().replace("http", "hxxp")).replace(/\./g, "[.]");
 }
 
 function isOfficial(host: string): boolean {
@@ -15,7 +13,8 @@ function isOfficial(host: string): boolean {
   return OFFICIAL_DOMAINS.some((d) => h === d || h.endsWith("." + d));
 }
 
-const URL_RE = /\b((?:https?:\/\/|www\.)[^\s<>"')\]]+|(?<![@\w])[a-z0-9][a-z0-9-]{1,62}(?:\.[a-z0-9-]{2,63})*\.(?:in|com|net|org|co|info|xyz|top|online|site|live|app|io|me|ly|link|click|shop|store|gov\.in|co\.in)(?:\/[^\s<>"')\]]*)?)/gi;
+const URL_RE =
+  /\b((?:https?:\/\/|www\.)[^\s<>"')\]]+|(?<![@\w])[a-z0-9][a-z0-9-]{1,62}(?:\.[a-z0-9-]{2,63})*\.(?:in|com|net|org|co|info|xyz|top|online|site|live|app|io|me|ly|link|click|shop|store|gov\.in|co\.in)(?:\/[^\s<>"')\]]*)?)/gi;
 
 export function defangLinks(text: string): string {
   return text.replace(URL_RE, (full) => {
@@ -28,7 +27,9 @@ export function defangLinks(text: string): string {
   });
 }
 
-export interface RedactionReport { [kind: string]: number }
+export interface RedactionReport {
+  [kind: string]: number;
+}
 
 const RULES: { kind: string; re: RegExp; repl: string | ((m: string) => string) }[] = [
   { kind: "email_or_upi", re: /\b[\w.+-]{2,}@[a-zA-Z][\w.-]{1,}\b/g, repl: "[UPI/email hidden]" },

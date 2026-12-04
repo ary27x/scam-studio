@@ -15,7 +15,16 @@ const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 const OUT = path.resolve("output");
 
-interface Job { id: string; status: "running" | "done" | "error"; log: string[]; manifest?: any; error?: string; errorCode?: InputAssessmentError["code"]; base: string; tracker: ProgressTracker }
+interface Job {
+  id: string;
+  status: "running" | "done" | "error";
+  log: string[];
+  manifest?: any;
+  error?: string;
+  errorCode?: InputAssessmentError["code"];
+  base: string;
+  tracker: ProgressTracker;
+}
 const jobs = new Map<string, Job>();
 let queue: Promise<unknown> = Promise.resolve(); // render one job at a time (CPU-heavy)
 
@@ -36,7 +45,8 @@ app.post("/api/generate", upload.single("file"), (req, res) => {
     let input: RawInput;
     if (req.file) {
       const kind = body.kind === "audio" || detectKind(req.file.originalname) === "audio" || req.file.mimetype.startsWith("audio") ? "audio" : detectKind(req.file.originalname);
-      input = kind === "text" ? { kind: "text", text: req.file.buffer.toString("utf8") } : { kind, file: { buffer: req.file.buffer, name: req.file.originalname || "voice.webm", mime: req.file.mimetype } };
+      input =
+        kind === "text" ? { kind: "text", text: req.file.buffer.toString("utf8") } : { kind, file: { buffer: req.file.buffer, name: req.file.originalname || "voice.webm", mime: req.file.mimetype } };
     } else if (body.url?.trim()) {
       input = { kind: "url", url: body.url.trim() };
     } else if (body.text?.trim()) {
@@ -45,9 +55,13 @@ app.post("/api/generate", upload.single("file"), (req, res) => {
       return res.status(400).json({ error: "Give a text, a URL, an image or an audio file." });
     }
     input.spokenLang = body.spoken || "hi";
-    const langs = String(body.langs ?? "hi,en").split(",").filter((l) => Object.hasOwn(LANGS, l)) as LangCode[];
+    const langs = String(body.langs ?? "hi,en")
+      .split(",")
+      .filter((l) => Object.hasOwn(LANGS, l)) as LangCode[];
     const audience = (Object.hasOwn(AUDIENCES, body.audience) ? body.audience : "general") as Audience;
-    const formats = String(body.formats ?? "poster,carousel,reel").split(",").filter((f) => ["poster", "carousel", "reel"].includes(f)) as Format[];
+    const formats = String(body.formats ?? "poster,carousel,reel")
+      .split(",")
+      .filter((f) => ["poster", "carousel", "reel"].includes(f)) as Format[];
     if (!langs.length || !formats.length) return res.status(400).json({ error: "Pick at least one language and one format." });
 
     const id = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19) + "-" + randomUUID().slice(0, 6);
@@ -55,7 +69,11 @@ app.post("/api/generate", upload.single("file"), (req, res) => {
     jobs.set(id, job);
     queue = queue.then(() =>
       run({ input, langs, audience, formats, outDir: path.join(OUT, "web", id), log: (m) => job.log.push(m), progress: (e) => job.tracker.apply(e), recordIndicators: true })
-        .then((m) => { job.manifest = m; job.tracker.finish(); job.status = "done"; })
+        .then((m) => {
+          job.manifest = m;
+          job.tracker.finish();
+          job.status = "done";
+        })
         .catch((error: unknown) => {
           if (error instanceof InputAssessmentError) {
             job.errorCode = error.code;
@@ -89,10 +107,12 @@ app.get("/api/scam-db", async (req, res) => {
 // Website assistant (Gemini). The API key stays on the server; the browser only sends the visible conversation.
 const chatHits = new Map<string, number[]>();
 app.post("/api/chat", express.json({ limit: "64kb" }), async (req, res) => {
-  const ip = req.ip || "local", now = Date.now();
+  const ip = req.ip || "local",
+    now = Date.now();
   const hits = (chatHits.get(ip) ?? []).filter((t) => now - t < 60_000);
   if (hits.length >= 15) return res.status(429).json({ error: "You're sending messages quickly. Wait a few seconds and try again." });
-  hits.push(now); chatHits.set(ip, hits);
+  hits.push(now);
+  chatHits.set(ip, hits);
   if (chatHits.size > 5000) chatHits.clear();
   if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: "The assistant isn't set up on this server yet." });
   const turns = parseHistory(req.body);

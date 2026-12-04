@@ -35,8 +35,19 @@ export async function recordIndicators(indicators: Indicator[]): Promise<number>
   return Number(data ?? 0);
 }
 
-export interface ListQuery { q?: string; type?: string; sort?: string; page?: number }
-export interface EntityRow { entity: string; entity_type: EntityType; report_count: number; first_reported_at: string; last_reported_at: string }
+export interface ListQuery {
+  q?: string;
+  type?: string;
+  sort?: string;
+  page?: number;
+}
+export interface EntityRow {
+  entity: string;
+  entity_type: EntityType;
+  report_count: number;
+  first_reported_at: string;
+  last_reported_at: string;
+}
 
 /** Search, filter and sort entities. Returns one page plus the filtered and overall totals. */
 export async function listIndicators(query: ListQuery) {
@@ -48,9 +59,10 @@ export async function listIndicators(query: ListQuery) {
   if (type) rows = rows.eq("entity_type", type);
   const q = searchTerm(query.q);
   if (q) rows = rows.ilike("entity", `%${q}%`);
-  rows = sort === "recent"
-    ? rows.order("last_reported_at", { ascending: false }).order("report_count", { ascending: false })
-    : rows.order("report_count", { ascending: false }).order("last_reported_at", { ascending: false });
+  rows =
+    sort === "recent"
+      ? rows.order("last_reported_at", { ascending: false }).order("report_count", { ascending: false })
+      : rows.order("report_count", { ascending: false }).order("last_reported_at", { ascending: false });
   rows = rows.range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
 
   const totalQuery = db().from(TABLE).select("id", { count: "exact", head: true }).gte("report_count", MIN_REPORTS);
@@ -70,9 +82,16 @@ export async function listIndicators(query: ListQuery) {
 
 // Normalize the search box the same way entities are stored, and escape LIKE wildcards.
 function searchTerm(raw: string | undefined): string {
-  let q = String(raw ?? "").trim().toLowerCase().slice(0, 100);
+  let q = String(raw ?? "")
+    .trim()
+    .toLowerCase()
+    .slice(0, 100);
   if (!q) return "";
   if (/^[+\d][\d\s()-]{6,}$/.test(q)) q = normalizePhone(q) ?? q.replace(/\D/g, "");
-  else q = q.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
+  else
+    q = q
+      .replace(/^https?:\/\//, "")
+      .replace(/^www\./, "")
+      .replace(/\/.*$/, "");
   return q.replace(/[\\%_]/g, (c) => "\\" + c);
 }

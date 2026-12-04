@@ -5,18 +5,51 @@
 import { OFFICIAL_DOMAINS } from "./config.js";
 
 export type EntityType = "phone" | "domain" | "email" | "upi" | "social";
-export interface Indicator { type: EntityType; entity: string; token: string }
+export interface Indicator {
+  type: EntityType;
+  entity: string;
+  token: string;
+}
 
 // Domains that are never scam indicators on their own (official sites and large platforms).
 const SAFE_DOMAINS = new Set([
-  ...OFFICIAL_DOMAINS, "gov.in", "nic.in", "rbi.org.in", "npci.org.in",
-  "google.com", "youtube.com", "youtu.be", "whatsapp.com", "wa.me", "telegram.org", "t.me", "telegram.me",
-  "instagram.com", "facebook.com", "fb.com", "x.com", "twitter.com", "linkedin.com", "gmail.com", "yahoo.com",
-  "outlook.com", "hotmail.com", "wikipedia.org", "apple.com", "microsoft.com", "amazon.in", "amazon.com",
+  ...OFFICIAL_DOMAINS,
+  "gov.in",
+  "nic.in",
+  "rbi.org.in",
+  "npci.org.in",
+  "google.com",
+  "youtube.com",
+  "youtu.be",
+  "whatsapp.com",
+  "wa.me",
+  "telegram.org",
+  "t.me",
+  "telegram.me",
+  "instagram.com",
+  "facebook.com",
+  "fb.com",
+  "x.com",
+  "twitter.com",
+  "linkedin.com",
+  "gmail.com",
+  "yahoo.com",
+  "outlook.com",
+  "hotmail.com",
+  "wikipedia.org",
+  "apple.com",
+  "microsoft.com",
+  "amazon.in",
+  "amazon.com",
 ]);
 const SOCIAL_HOSTS: Record<string, string> = {
-  "t.me": "telegram", "telegram.me": "telegram", "instagram.com": "instagram", "facebook.com": "facebook",
-  "fb.com": "facebook", "x.com": "x", "twitter.com": "x",
+  "t.me": "telegram",
+  "telegram.me": "telegram",
+  "instagram.com": "instagram",
+  "facebook.com": "facebook",
+  "fb.com": "facebook",
+  "x.com": "x",
+  "twitter.com": "x",
 };
 const RESERVED_HANDLE_PATHS = new Set(["share", "joinchat", "login", "p", "reel", "reels", "explore", "home", "intent", "watch", "s"]);
 
@@ -24,11 +57,10 @@ const EMAIL_RE = /(?<![\w.+-])[a-z0-9][\w.+-]{0,63}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\
 const UPI_RE = /(?<![\w.+-])[a-z0-9][\w.-]{1,63}@[a-z]{2,20}(?![\w@-]|\.\w)/gi;
 const URL_RE = /(?<![\w@.-])(?:https?:\/\/)?(?:www\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}(?::\d{2,5})?(?:\/[^\s<>"'`)\]]*)?/gi;
 const PHONE_RE = /(?<![\d\w])(?:(?:\+|00)?91[\s-]?|0)?[6-9]\d(?:[\s-]?\d){8}(?![\d\w])|(?<![\d\w])1[86]00[\s-]?\d{2,3}[\s-]?\d{3,4}(?![\d\w])/g;
-const HANDLE_RE = /(?<![\w@.\/])@([a-z0-9_](?:[a-z0-9_.]{2,29}))(?![\w@])/gi;
+const HANDLE_RE = /(?<![\w@./])@([a-z0-9_](?:[a-z0-9_.]{2,29}))(?![\w@])/gi;
 
 const tld = (host: string) => host.split(".").pop() ?? "";
-const isSafeDomain = (host: string) =>
-  [...SAFE_DOMAINS].some((d) => host === d || host.endsWith("." + d)) || /\.(gov|nic)\.in$/.test(host);
+const isSafeDomain = (host: string) => [...SAFE_DOMAINS].some((d) => host === d || host.endsWith("." + d)) || /\.(gov|nic)\.in$/.test(host);
 
 export function normalizePhone(raw: string): string | null {
   let d = raw.replace(/\D/g, "");
@@ -50,7 +82,7 @@ export function normalizeDomain(raw: string): string | null {
     return null;
   }
   host = host.replace(/^www\./, "").replace(/\.$/, "");
-  if (!host.includes(".") || host.length > 253 || !/^[a-z]{2,24}$/.test(tld(host)) && !tld(host).startsWith("xn--")) return null;
+  if (!host.includes(".") || host.length > 253 || (!/^[a-z]{2,24}$/.test(tld(host)) && !tld(host).startsWith("xn--"))) return null;
   if (/^\d+(\.\d+){3}$/.test(host)) return null;
   if (isSafeDomain(host)) return null;
   return host;

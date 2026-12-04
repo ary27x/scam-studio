@@ -1,6 +1,6 @@
 (() => {
   const dialog = document.getElementById("report-dialog");
-  const field = id => document.getElementById("report-" + id);
+  const field = (id) => document.getElementById("report-" + id);
   const channel = field("channel");
   const caller = field("caller");
   const time = field("time");
@@ -26,7 +26,9 @@
     const date = text.match(/^[ \t]*(?:incident[ \t]+)?date[ \t]*:[ \t]*([^\r\n]+)/im)?.[1];
     const hour = text.match(/^[ \t]*(?:incident[ \t]+)?time[ \t]*:[ \t]*([^\r\n]+)/im)?.[1];
     if (date || hour) return [date, hour].filter(Boolean).join(" ").trim();
-    const receipt = text.match(/\b(?:received|got|answered)\s+(?:(?:a|an|the|this)\s+)?(?:(?:suspicious|scam|fake|phone|whatsapp)\s+)?(?:call|sms|message)(?:\s+from\s+\+?\d[\d(). -]*\d)?\s+((?:(?:on\s+)?(?:today|yesterday|\d{4}-\d{2}-\d{2})\b(?:\s+at\s+\d{1,2}(?::[0-5]\d)?(?:[ \t]*[ap]m)?)?|at\s+(?:\d{1,2}:[0-5]\d(?:[ \t]*[ap]m)?|\d{1,2}[ \t]*[ap]m)))/i)?.[1];
+    const receipt = text.match(
+      /\b(?:received|got|answered)\s+(?:(?:a|an|the|this)\s+)?(?:(?:suspicious|scam|fake|phone|whatsapp)\s+)?(?:call|sms|message)(?:\s+from\s+\+?\d[\d(). -]*\d)?\s+((?:(?:on\s+)?(?:today|yesterday|\d{4}-\d{2}-\d{2})\b(?:\s+at\s+\d{1,2}(?::[0-5]\d)?(?:[ \t]*[ap]m)?)?|at\s+(?:\d{1,2}:[0-5]\d(?:[ \t]*[ap]m)?|\d{1,2}[ \t]*[ap]m)))/i,
+    )?.[1];
     return receipt?.trim() ?? "";
   }
 
@@ -40,7 +42,9 @@
       time.value.trim() && "Incident date and time: " + time.value.trim(),
       loss.value && "Money lost: " + loss.value,
       details.value.trim() && "What happened: " + details.value.trim(),
-    ].filter(Boolean).join("\n");
+    ]
+      .filter(Boolean)
+      .join("\n");
     call.hidden = !confirmedLoss;
     call.href = "tel:" + reporting.helpline;
     call.textContent = "Call " + reporting.helpline;

@@ -12,7 +12,10 @@ import type { ProgressEvent } from "./progress.js";
 
 export type Format = "reel" | "carousel" | "poster";
 export class InputAssessmentError extends Error {
-  constructor(readonly code: "unrelated" | "official_caller_id", message: string) {
+  constructor(
+    readonly code: "unrelated" | "official_caller_id",
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -51,17 +54,23 @@ const GENERAL_GUIDANCE = {
 } satisfies Record<NonNullable<Analysis["verificationTarget"]>, Pick<Analysis, "scamType" | "summary" | "hook" | "warningSigns" | "whatToDo">>;
 
 const INPUT_DIGIT_SETS = ["०१२३४५६७८९", "০১২৩৪৫৬৭৮৯", "௦௧௨௩௪௫௬௭௮௯", "౦౧౨౩౪౫౬౭౮౯"];
-const INPUT_DIGITS = new Map(INPUT_DIGIT_SETS.flatMap(digits => [...digits].map((digit, index) => [digit, String(index)] as const)));
+const INPUT_DIGITS = new Map(INPUT_DIGIT_SETS.flatMap((digits) => [...digits].map((digit, index) => [digit, String(index)] as const)));
 const OFFICIAL_CALLER_NUMBER = `(?<![\\p{L}\\p{N}+])${OFFICIAL.helpline}(?![\\p{L}\\p{N}]|[ -]+\\d)`;
 const OFFICIAL_NUMBER_IN_TEXT = new RegExp(OFFICIAL_CALLER_NUMBER, "u");
-const OFFICIAL_CALLER_REPORT = new RegExp([
-  `\\b(?:i|we|he|she|they)\\s+(?:(?:just|recently)\\s+)?(?:got|received|missed|answered)\\s+(?:(?:a|an|the|another)\\s+)?(?:(?:scam|fake|fraudulent|suspicious|incoming|phone)\\s+){0,3}(?:call|callback)\\s+from\\s+\\(?${OFFICIAL_CALLER_NUMBER}`,
-  `\\b(?:caller[ -]?id|incoming number|incoming call|phone screen)\\s+(?:showed|shows|displayed|displays|said|was)\\s+(?:the number\\s+)?\\(?${OFFICIAL_CALLER_NUMBER}`,
-  `${OFFICIAL_CALLER_NUMBER}\\s+से\\s+(?:(?:फर्जी|फ़र्ज़ी|फ्रॉड|स्कैम|संदिग्ध)\\s+)?(?:कॉल|फ़ोन|फोन)\\s+(?:आया|आयी|आई|आए|दिखा|दिखी|मिला|मिली)`,
-].join("|"), "iu");
+const OFFICIAL_CALLER_REPORT = new RegExp(
+  [
+    `\\b(?:i|we|he|she|they)\\s+(?:(?:just|recently)\\s+)?(?:got|received|missed|answered)\\s+(?:(?:a|an|the|another)\\s+)?(?:(?:scam|fake|fraudulent|suspicious|incoming|phone)\\s+){0,3}(?:call|callback)\\s+from\\s+\\(?${OFFICIAL_CALLER_NUMBER}`,
+    `\\b(?:caller[ -]?id|incoming number|incoming call|phone screen)\\s+(?:showed|shows|displayed|displays|said|was)\\s+(?:the number\\s+)?\\(?${OFFICIAL_CALLER_NUMBER}`,
+    `${OFFICIAL_CALLER_NUMBER}\\s+से\\s+(?:(?:फर्जी|फ़र्ज़ी|फ्रॉड|स्कैम|संदिग्ध)\\s+)?(?:कॉल|फ़ोन|फोन)\\s+(?:आया|आयी|आई|आए|दिखा|दिखी|मिला|मिली)`,
+  ].join("|"),
+  "iu",
+);
 
 function officialCallerIdError() {
-  return new InputAssessmentError("official_caller_id", `${OFFICIAL.helpline} is India’s official cyber fraud helpline and a trusted number to dial. Please double-check the number in your call log. Caller IDs can be spoofed, so hang up and dial ${OFFICIAL.helpline} yourself if you’re unsure. Keep OTPs, PINs and bank details private. If you lost money, report it promptly at ${OFFICIAL.portal} or by dialing ${OFFICIAL.helpline}.`);
+  return new InputAssessmentError(
+    "official_caller_id",
+    `${OFFICIAL.helpline} is India’s official cyber fraud helpline and a trusted number to dial. Please double-check the number in your call log. Caller IDs can be spoofed, so hang up and dial ${OFFICIAL.helpline} yourself if you’re unsure. Keep OTPs, PINs and bank details private. If you lost money, report it promptly at ${OFFICIAL.portal} or by dialing ${OFFICIAL.helpline}.`,
+  );
 }
 
 export interface RunOptions {
@@ -88,7 +97,7 @@ export async function run(opts: RunOptions) {
   // Scam Database: for typed/pasted text reports, swap identifiers for tokens before anything reaches the AI.
   let indicators: Indicator[] = [];
   if (norm.text) {
-    let text = norm.text.replace(/\p{Nd}/gu, digit => INPUT_DIGITS.get(digit) ?? digit);
+    let text = norm.text.replace(/\p{Nd}/gu, (digit) => INPUT_DIGITS.get(digit) ?? digit);
     if (opts.recordIndicators && norm.kind === "text" && scamDbEnabled()) ({ text, indicators } = tokenizeIndicators(text));
     norm.text = redact(text, [], report);
   }
@@ -98,16 +107,17 @@ export async function run(opts: RunOptions) {
   log(`Analyzing the scam with ${PROVIDER === "gemini" ? "Gemini" : "Claude"}...`);
   emit({ stage: "analyze", status: "active", label: `Analyzing the scam with ${PROVIDER === "gemini" ? "Gemini" : "Claude"}` });
   const raw = await analyze({ text: norm.text, image: norm.image, sourceNote: norm.sourceNote });
-  const scammerIndicators = pickScammerIndicators(indicators, raw.detailOwners?.filter((d) => d.owner === "suspected_scammer").map((d) => d.token));
+  const scammerIndicators = pickScammerIndicators(
+    indicators,
+    raw.detailOwners?.filter((d) => d.owner === "suspected_scammer").map((d) => d.token),
+  );
   raw.detailOwners = [];
   if (raw.reportedOfficialCallerId === OFFICIAL.helpline && (!norm.text || OFFICIAL_NUMBER_IN_TEXT.test(norm.text))) throw officialCallerIdError();
   if (raw.verdict === "unrelated") {
     throw new InputAssessmentError("unrelated", "The details provided do not show a scam pattern. Verify any request through a trusted official channel before acting.");
   }
   const names = raw.personNames ?? [];
-  const details = raw.verdict === "uncertain"
-    ? { ...raw, ...GENERAL_GUIDANCE[raw.verificationTarget ?? "other"], targets: "", messageSnippet: null }
-    : raw;
+  const details = raw.verdict === "uncertain" ? { ...raw, ...GENERAL_GUIDANCE[raw.verificationTarget ?? "other"], targets: "", messageSnippet: null } : raw;
   const analysis = scrubTokens(redactDeep({ ...details, isScamRelated: raw.verdict === "scam_related", personNames: [] as string[] }, names, report));
   log(`${raw.verdict === "uncertain" ? "Preparing general safety advice" : "Detected"}: ${analysis.scamType}`);
   emit({ stage: "analyze", status: "done", label: raw.verdict === "uncertain" ? `Preparing general safety advice: ${analysis.scamType}` : `Detected: ${analysis.scamType}` });
@@ -187,7 +197,11 @@ export async function run(opts: RunOptions) {
     input: { kind: norm.kind, source: norm.sourceNote },
     audience: opts.audience,
     analysis,
-    safety: { redactions: report, namesRemoved: names.length, note: "Input images are never reused in outputs; links are defanged; advice only from 1930, cybercrime.gov.in and Chakshu (sancharsaathi.gov.in)." },
+    safety: {
+      redactions: report,
+      namesRemoved: names.length,
+      note: "Input images are never reused in outputs; links are defanged; advice only from 1930, cybercrime.gov.in and Chakshu (sancharsaathi.gov.in).",
+    },
     outputs,
     scamDatabase: scamDb ? { identifiers: scammerIndicators.length, ...scamDb } : undefined,
     totalSeconds: Math.round((Date.now() - t0) / 1000),

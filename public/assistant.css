@@ -85,6 +85,7 @@ body.has-asst{padding-bottom:84px} /* keep page-end controls clear of the floati
   .asst-fab{height:50px;width:50px;padding:0;justify-content:center}
   .asst-fab-label{display:none}
   .asst.open .asst-fab{opacity:0;pointer-events:none}
+  /* biome-ignore lint/suspicious/noDuplicateProperties: 100% is the fallback for browsers without dvh */
   .asst-panel{position:fixed;inset:0;width:auto;height:100%;height:100dvh;border:0;border-radius:0;transform:translateY(24px)}
   .asst-msg{max-width:92%}
 }

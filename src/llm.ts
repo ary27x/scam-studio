@@ -35,29 +35,56 @@ function cleanSchema(s: any): any {
 
 const Icon = z.enum(ICON_KEYS as [string, ...string[]]);
 
-export const AnalysisSchema = z.object({
-  verdict: z.enum(["scam_related", "uncertain", "unrelated"]).describe("scam_related = clear evidence of a scam or a source describing one; uncertain = a concerning claim without enough evidence; unrelated = ordinary or irrelevant input"),
-  verificationTarget: z.enum(["caller", "debit", "other"]).nullable().describe("For an uncertain verdict: caller = verify who called, debit = verify whether an account was debited, other = all other unclear cases. Null for any other verdict."),
-  reportedOfficialCallerId: z.enum([OFFICIAL.helpline]).nullable().describe("Return the official number only if it matches the displayed or reported incoming caller ID exactly. Return null for outgoing calls, mentions of the helpline by name, and other numbers."),
-  inputKind: z.enum(["scam_itself", "about_a_scam"]).describe("scam_itself = a direct message, call, site or offer under review; about_a_scam = news, advisory or a story describing an incident"),
-  scamType: z.string().describe("Short English name, e.g. 'Digital arrest scam', 'Fake KYC update scam'"),
-  summary: z.string().describe("2 sentences in English: how this scam works, from the victim's point of view. Never explain how to run it."),
-  hook: z.string().describe("Scroll-stopping English hook, max 8 words, e.g. 'Police will NEVER arrest you on video call'"),
-  warningSigns: z.array(z.object({ sign: z.string().describe("One source-supported warning sign, max 10 words"), icon: Icon })).max(4).describe("2–4 source-supported signs for scam_related; empty for uncertain or unrelated"),
-  targets: z.string().describe("Who this scam targets"),
-  whatToDo: z.array(z.string()).max(3).describe("Protective actions. Reporting advice must only point to 1930, cybercrime.gov.in, or Chakshu on sancharsaathi.gov.in"),
-  messageSnippet: z.string().nullable().describe("If the input is a scam message: its opening line paraphrased in max 8 words, personal details removed, links written as hxxp://name[.]tld. Else null."),
-  personNames: z.array(z.string()).describe("Every real person name found in the input (victims, scammers, officers) so they can be removed"),
-  detailOwners: z.array(z.object({
-    token: z.string().describe("A hidden-detail token copied exactly from the input, e.g. \"[phone-1 hidden]\""),
-    owner: z.enum(["suspected_scammer", "victim_or_reporter", "official_or_genuine", "unclear"]).describe("suspected_scammer = the input ties it to the scam or the scammer: the number that called or messaged, a link they sent, the scam website, app or group the story describes (e.g. 'the website was ...'), the UPI ID or account victims were asked to pay to, their email or handle. victim_or_reporter = belongs to the person targeted, the writer, or their family (e.g. 'her UPI ID', 'my number'), including accounts that received money from the scammer. official_or_genuine = a real bank, police or helpline contact. unclear = anything else."),
-  })).describe("One entry for EVERY token of the form [type-N hidden] in the input text, for every verdict including uncertain. Empty only if the input has no such tokens."),
-}).superRefine((analysis, ctx) => {
-  if (analysis.verdict !== "scam_related") return;
-  if (analysis.warningSigns.length < 2) ctx.addIssue({ code: "custom", path: ["warningSigns"], message: "A scam warning needs at least two source-supported signs. Use uncertain if the source does not support them." });
-  if (analysis.whatToDo.length < 2) ctx.addIssue({ code: "custom", path: ["whatToDo"], message: "Provide at least two protective actions for a scam warning." });
-  checkAccuracy(analysis, ctx);
-});
+export const AnalysisSchema = z
+  .object({
+    verdict: z
+      .enum(["scam_related", "uncertain", "unrelated"])
+      .describe("scam_related = clear evidence of a scam or a source describing one; uncertain = a concerning claim without enough evidence; unrelated = ordinary or irrelevant input"),
+    verificationTarget: z
+      .enum(["caller", "debit", "other"])
+      .nullable()
+      .describe("For an uncertain verdict: caller = verify who called, debit = verify whether an account was debited, other = all other unclear cases. Null for any other verdict."),
+    reportedOfficialCallerId: z
+      .enum([OFFICIAL.helpline])
+      .nullable()
+      .describe(
+        "Return the official number only if it matches the displayed or reported incoming caller ID exactly. Return null for outgoing calls, mentions of the helpline by name, and other numbers.",
+      ),
+    inputKind: z.enum(["scam_itself", "about_a_scam"]).describe("scam_itself = a direct message, call, site or offer under review; about_a_scam = news, advisory or a story describing an incident"),
+    scamType: z.string().describe("Short English name, e.g. 'Digital arrest scam', 'Fake KYC update scam'"),
+    summary: z.string().describe("2 sentences in English: how this scam works, from the victim's point of view. Never explain how to run it."),
+    hook: z.string().describe("Scroll-stopping English hook, max 8 words, e.g. 'Police will NEVER arrest you on video call'"),
+    warningSigns: z
+      .array(z.object({ sign: z.string().describe("One source-supported warning sign, max 10 words"), icon: Icon }))
+      .max(4)
+      .describe("2–4 source-supported signs for scam_related; empty for uncertain or unrelated"),
+    targets: z.string().describe("Who this scam targets"),
+    whatToDo: z.array(z.string()).max(3).describe("Protective actions. Reporting advice must only point to 1930, cybercrime.gov.in, or Chakshu on sancharsaathi.gov.in"),
+    messageSnippet: z
+      .string()
+      .nullable()
+      .describe("If the input is a scam message: its opening line paraphrased in max 8 words, personal details removed, links written as hxxp://name[.]tld. Else null."),
+    personNames: z.array(z.string()).describe("Every real person name found in the input (victims, scammers, officers) so they can be removed"),
+    detailOwners: z
+      .array(
+        z.object({
+          token: z.string().describe('A hidden-detail token copied exactly from the input, e.g. "[phone-1 hidden]"'),
+          owner: z
+            .enum(["suspected_scammer", "victim_or_reporter", "official_or_genuine", "unclear"])
+            .describe(
+              "suspected_scammer = the input ties it to the scam or the scammer: the number that called or messaged, a link they sent, the scam website, app or group the story describes (e.g. 'the website was ...'), the UPI ID or account victims were asked to pay to, their email or handle. victim_or_reporter = belongs to the person targeted, the writer, or their family (e.g. 'her UPI ID', 'my number'), including accounts that received money from the scammer. official_or_genuine = a real bank, police or helpline contact. unclear = anything else.",
+            ),
+        }),
+      )
+      .describe("One entry for EVERY token of the form [type-N hidden] in the input text, for every verdict including uncertain. Empty only if the input has no such tokens."),
+  })
+  .superRefine((analysis, ctx) => {
+    if (analysis.verdict !== "scam_related") return;
+    if (analysis.warningSigns.length < 2)
+      ctx.addIssue({ code: "custom", path: ["warningSigns"], message: "A scam warning needs at least two source-supported signs. Use uncertain if the source does not support them." });
+    if (analysis.whatToDo.length < 2) ctx.addIssue({ code: "custom", path: ["whatToDo"], message: "Provide at least two protective actions for a scam warning." });
+    checkAccuracy(analysis, ctx);
+  });
 export type Analysis = z.infer<typeof AnalysisSchema>;
 
 export const ContentSchema = z.object({
@@ -69,23 +96,36 @@ export const ContentSchema = z.object({
     signs: z.array(z.string().describe("One of the analysis warning signs, max 6 words")).min(2).max(4),
     action: z.string().describe("max 8 words: the single most important thing to do"),
   }),
-  carousel: z.array(z.object({
-    title: z.string().describe("max 5 words"),
-    body: z.string().describe("max 7 words; title+body together max 12 words"),
-    icon: Icon,
-  })).min(3).max(5).describe("Content slides in order: what happens, each warning sign, what to do. One idea per slide."),
+  carousel: z
+    .array(
+      z.object({
+        title: z.string().describe("max 5 words"),
+        body: z.string().describe("max 7 words; title+body together max 12 words"),
+        icon: Icon,
+      }),
+    )
+    .min(3)
+    .max(5)
+    .describe("Content slides in order: what happens, each warning sign, what to do. One idea per slide."),
   reel: z.object({
     hook: z.string().describe("max 7 words, spoken in the first 2 seconds"),
-    scenes: z.array(z.object({
-      title: z.string().describe("max 4 words shown big on screen"),
-      say: z.string().describe("one spoken sentence, max 14 words; also used as the caption"),
-      icon: Icon,
-    })).min(3).max(4),
+    scenes: z
+      .array(
+        z.object({
+          title: z.string().describe("max 4 words shown big on screen"),
+          say: z.string().describe("one spoken sentence, max 14 words; also used as the caption"),
+          icon: Icon,
+        }),
+      )
+      .min(3)
+      .max(4),
   }),
-  altText: z.object({
-    poster: z.string(),
-    carousel: z.string(),
-  }).describe("Accessible image descriptions in the target language"),
+  altText: z
+    .object({
+      poster: z.string(),
+      carousel: z.string(),
+    })
+    .describe("Accessible image descriptions in the target language"),
   shareText: z.string().describe("WhatsApp forward message in the target language, max 35 words. If it mentions 1930, say when to call. No links or other numbers."),
 });
 export type Content = z.infer<typeof ContentSchema>;
@@ -137,7 +177,11 @@ async function callTool<T>(schema: z.ZodType<T>, toolName: string, system: strin
   let lastErr = "";
   for (let attempt = 0; attempt < 3; attempt++) {
     const msgs: Anthropic.MessageParam[] = [{ role: "user", content }];
-    if (lastErr) msgs.push({ role: "assistant", content: "I will fix the problems." }, { role: "user", content: `Your previous output failed validation: ${lastErr}. Call the tool again with corrected values.` });
+    if (lastErr)
+      msgs.push(
+        { role: "assistant", content: "I will fix the problems." },
+        { role: "user", content: `Your previous output failed validation: ${lastErr}. Call the tool again with corrected values.` },
+      );
     const res = await claude().messages.create({
       model: MODEL,
       max_tokens: maxTokens,
@@ -149,7 +193,10 @@ async function callTool<T>(schema: z.ZodType<T>, toolName: string, system: strin
     const block = res.content.find((b) => b.type === "tool_use");
     const parsed = schema.safeParse(block && "input" in block ? block.input : undefined);
     if (parsed.success) return parsed.data;
-    lastErr = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ").slice(0, 1500);
+    lastErr = parsed.error.issues
+      .map((i) => `${i.path.join(".")}: ${i.message}`)
+      .join("; ")
+      .slice(0, 1500);
   }
   throw new Error(`Claude output failed validation: ${lastErr}`);
 }
@@ -170,8 +217,14 @@ export async function geminiChat(system: string, turns: { role: "user" | "model"
       if (text) return text;
     } catch (e: any) {
       const msg = String(e?.message || e);
-      if (/404|NOT_FOUND|429|RESOURCE_EXHAUSTED/i.test(msg) && mi < GEMINI_MODELS.length - 1) { mi++; continue; }
-      if (/429|RESOURCE_EXHAUSTED|503|UNAVAILABLE|overloaded/i.test(msg) && attempt < 3) { await new Promise((r) => setTimeout(r, 1500 * (attempt + 1))); continue; }
+      if (/404|NOT_FOUND|429|RESOURCE_EXHAUSTED/i.test(msg) && mi < GEMINI_MODELS.length - 1) {
+        mi++;
+        continue;
+      }
+      if (/429|RESOURCE_EXHAUSTED|503|UNAVAILABLE|overloaded/i.test(msg) && attempt < 3) {
+        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+        continue;
+      }
       throw new Error(`Gemini request failed: ${msg.slice(0, 300)}`);
     }
   }
@@ -180,9 +233,7 @@ export async function geminiChat(system: string, turns: { role: "user" | "model"
 
 async function callGemini<T>(schema: z.ZodType<T>, system: string, content: Anthropic.ContentBlockParam[]): Promise<T> {
   const responseJsonSchema = cleanSchema(z.toJSONSchema(schema, { target: "draft-7", io: "input" }));
-  const parts: any[] = content.map((b: any) =>
-    b.type === "image" ? { inlineData: { mimeType: b.source.media_type, data: b.source.data } } : { text: b.text },
-  );
+  const parts: any[] = content.map((b: any) => (b.type === "image" ? { inlineData: { mimeType: b.source.media_type, data: b.source.data } } : { text: b.text }));
   let lastErr = "";
   let mi = 0;
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -210,10 +261,18 @@ async function callGemini<T>(schema: z.ZodType<T>, system: string, content: Anth
       throw new Error(`Gemini request failed: ${msg.slice(0, 500)}`);
     }
     let json: unknown;
-    try { json = JSON.parse(raw); } catch { lastErr = "response was not valid JSON"; continue; }
+    try {
+      json = JSON.parse(raw);
+    } catch {
+      lastErr = "response was not valid JSON";
+      continue;
+    }
     const parsed = schema.safeParse(json);
     if (parsed.success) return parsed.data;
-    lastErr = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ").slice(0, 1500);
+    lastErr = parsed.error.issues
+      .map((i) => `${i.path.join(".")}: ${i.message}`)
+      .join("; ")
+      .slice(0, 1500);
   }
   throw new Error(`Gemini output failed validation: ${lastErr}`);
 }
@@ -262,7 +321,8 @@ ${ACCURACY_RULES}`;
   const user = `Source-grounded analysis (English):\n${JSON.stringify(a, null, 2)}\n\nWrite the content in ${L.name} without adding case details beyond the analysis. Use the same ${a.warningSigns.length} warning signs in the poster in the same order. The official-help end slide/end card with 1930, ${OFFICIAL.portal} and Chakshu is added automatically, so do not repeat helpline details in carousel slides; the poster action and reel can still say "call 1930" where appropriate.`;
   const schema = ContentSchema.superRefine((c, ctx) => {
     checkAccuracy(c, ctx);
-    if (c.poster.signs.length !== a.warningSigns.length) ctx.addIssue({ code: "custom", path: ["poster", "signs"], message: `Use the ${a.warningSigns.length} analyzed warning signs in the same order.` });
+    if (c.poster.signs.length !== a.warningSigns.length)
+      ctx.addIssue({ code: "custom", path: ["poster", "signs"], message: `Use the ${a.warningSigns.length} analyzed warning signs in the same order.` });
     const bad = unofficialSites(JSON.stringify(c));
     if (bad.length) ctx.addIssue({ code: "custom", path: [], message: `mentions non-official websites ${bad.join(", ")}; only ${OFFICIAL.portal} and ${OFFICIAL.chakshu} are allowed` });
     c.carousel.forEach((s, i) => {
