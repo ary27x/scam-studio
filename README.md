@@ -86,6 +86,21 @@ The first audio input downloads the Whisper model (~250 MB) into `.cache/models`
 
 See [`samples/`](samples/). Each folder holds the outputs for one input, with `manifest.json` (analysis, redaction counts, safety audit, file list), per-language `content.json`, `alt-text.txt` and `share.txt`.
 
+## Scam Database (optional, Supabase)
+
+When someone submits a **typed or pasted text report** in the web Studio, the phone numbers, websites, emails, UPI IDs and social handles in it are extracted and counted in a public, searchable **Scam Database** (`/database.html`, linked from the Studio header).
+
+- **Only the scammer's identifiers are stored.** Strict patterns find the candidates. Each is swapped for a token like `[phone-1 hidden]` before the text reaches the AI, and the existing analysis call labels each token as the scammer's, the victim's or reporter's, an official one, or unclear. Only the scammer's are stored, so a victim's own UPI ID or a family member's number never gets published.
+- **Normalized before storing:** phone numbers become 10 digits (`+91 98765-43210` → `9876543210`), websites become a lowercase domain (`http://www.Fake-Bank.in/login` → `fake-bank.in`), and emails and UPI IDs are lowercased. Official sites, government domains, big platforms and placeholder numbers are skipped.
+- **Atomic counting:** one Postgres function (`record_scam_entities`) uses `INSERT … ON CONFLICT DO UPDATE`, so simultaneous reports never create duplicates or lose counts.
+- **Never published:** report text, images, voice notes and articles. Screenshots, audio and links are not used for the database, because reading numbers from them can be wrong.
+- **Never blocks the Studio:** if Supabase is down or not configured, the warning content is still produced. The CLI (used for `samples/`) never writes to the database.
+
+Setup:
+1. Create a Supabase project, open the SQL editor and run [`supabase/migrations/001_scam_entities.sql`](supabase/migrations/001_scam_entities.sql).
+2. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to `.env`. The key is used only by the server; the browser reads through `/api/scam-db`. Optionally set `SCAM_DB_MIN_REPORTS` to hide entities until several people have reported them.
+3. Restart the server.
+
 ## Tech stack
 
 TypeScript on Node · Express · Google Gemini (`gemini-3.5-flash`, falls back to `gemini-3.5-flash-lite`; free tier) or Claude (`claude-sonnet-5-5`) with zod-validated structured JSON output · Playwright/Chromium for all rendering · ffmpeg (`ffmpeg-static`) for video · Microsoft Edge neural voices (`msedge-tts`) for voiceover · open-source Whisper (`@huggingface/transformers`, runs locally) for speech-to-text · Mozilla Readability for articles · Noto fonts · Lucide icons. Build plan: [`docs/PLAN.md`](docs/PLAN.md).
@@ -100,7 +115,10 @@ src/ingest.ts    text / image / audio / URL inputs
 src/render.ts    poster, carousel, reel (HTML → Chromium → PNG/PDF/MP4)
 src/pipeline.ts  end-to-end orchestration + manifest
 src/cli.ts       command line
-src/server.ts    web API + static UI (public/index.html)
+src/server.ts    web API + static UI (public/index.html, public/database.html)
+src/indicators.ts  Scam Database: extract + normalize phone/domain/email/UPI/social identifiers
+src/scamdb.ts      Scam Database: Supabase writes (atomic RPC) and search/filter/sort reads
+supabase/migrations/001_scam_entities.sql  table, indexes, RLS, record_scam_entities()
 ```
 
 ## Data

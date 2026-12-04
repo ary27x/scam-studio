@@ -6,6 +6,8 @@ import { normalize, type RawInput } from "./ingest.js";
 import { analyze, localize, PROVIDER, type Analysis, type Content } from "./llm.js";
 import { redact, redactDeep, audit, type RedactionReport } from "./safety.js";
 import { renderPoster, renderCarousel, renderReel } from "./render.js";
+import { tokenizeIndicators, pickScammerIndicators, scrubTokens, type Indicator } from "./indicators.js";
+import { recordIndicators, scamDbEnabled } from "./scamdb.js";
 
 export type Format = "reel" | "carousel" | "poster";
 export class InputAssessmentError extends Error {
@@ -69,6 +71,7 @@ export interface RunOptions {
   outDir: string;
   log?: (m: string) => void;
   keepHtml?: boolean;
+  recordIndicators?: boolean; // web reports only; the CLI (used for samples) never writes to the Scam Database
 }
 
 export async function run(opts: RunOptions) {
@@ -78,11 +81,19 @@ export async function run(opts: RunOptions) {
 
   log(`Reading ${opts.input.kind} input...`);
   const norm = await normalize(opts.input, log);
-  if (norm.text) norm.text = redact(norm.text.replace(/\p{Nd}/gu, digit => INPUT_DIGITS.get(digit) ?? digit), [], report);
+  // Scam Database: for typed/pasted text reports, swap identifiers for tokens before anything reaches the AI.
+  let indicators: Indicator[] = [];
+  if (norm.text) {
+    let text = norm.text.replace(/\p{Nd}/gu, digit => INPUT_DIGITS.get(digit) ?? digit);
+    if (opts.recordIndicators && norm.kind === "text" && scamDbEnabled()) ({ text, indicators } = tokenizeIndicators(text));
+    norm.text = redact(text, [], report);
+  }
   if (norm.text && OFFICIAL_CALLER_REPORT.test(norm.text)) throw officialCallerIdError();
 
   log(`Analyzing the scam with ${PROVIDER === "gemini" ? "Gemini" : "Claude"}...`);
   const raw = await analyze({ text: norm.text, image: norm.image, sourceNote: norm.sourceNote });
+  const scammerIndicators = pickScammerIndicators(indicators, raw.detailOwners?.filter((d) => d.owner === "suspected_scammer").map((d) => d.token));
+  raw.detailOwners = [];
   if (raw.reportedOfficialCallerId === OFFICIAL.helpline && (!norm.text || OFFICIAL_NUMBER_IN_TEXT.test(norm.text))) throw officialCallerIdError();
   if (raw.verdict === "unrelated") {
     throw new InputAssessmentError("unrelated", "The details provided do not show a scam pattern. Verify any request through a trusted official channel before acting.");
@@ -91,11 +102,23 @@ export async function run(opts: RunOptions) {
   const details = raw.verdict === "uncertain"
     ? { ...raw, ...GENERAL_GUIDANCE[raw.verificationTarget ?? "other"], targets: "", messageSnippet: null }
     : raw;
-  const analysis = redactDeep({ ...details, isScamRelated: raw.verdict === "scam_related", personNames: [] as string[] }, names, report);
+  const analysis = scrubTokens(redactDeep({ ...details, isScamRelated: raw.verdict === "scam_related", personNames: [] as string[] }, names, report));
   log(`${raw.verdict === "uncertain" ? "Preparing general safety advice" : "Detected"}: ${analysis.scamType}`);
 
+  // Store only identifiers the report ties to the scammer. A database problem never blocks the warning content.
+  let scamDb: { recorded: number } | { error: string } | undefined;
+  if (scammerIndicators.length) {
+    try {
+      scamDb = { recorded: await recordIndicators(scammerIndicators) };
+      log(`Added ${scammerIndicators.length} suspicious identifier${scammerIndicators.length > 1 ? "s" : ""} to the Scam Database`);
+    } catch (e) {
+      console.error(String((e as Error)?.message || e));
+      scamDb = { error: "Could not update the Scam Database" };
+    }
+  }
+
   log(`Writing content for ${opts.langs.map((l) => LANGS[l].name).join(", ")} (${opts.audience})...`);
-  const contents = await Promise.all(opts.langs.map(async (l) => [l, redactDeep(await localize(analysis, l, opts.audience), names, report)] as [LangCode, Content]));
+  const contents = await Promise.all(opts.langs.map(async (l) => [l, scrubTokens(redactDeep(await localize(analysis, l, opts.audience), names, report))] as [LangCode, Content]));
 
   await mkdir(opts.outDir, { recursive: true });
   const outputs: Record<string, any> = {};
@@ -140,6 +163,7 @@ export async function run(opts: RunOptions) {
     analysis,
     safety: { redactions: report, namesRemoved: names.length, note: "Input images are never reused in outputs; links are defanged; advice only from 1930, cybercrime.gov.in and Chakshu (sancharsaathi.gov.in)." },
     outputs,
+    scamDatabase: scamDb ? { identifiers: scammerIndicators.length, ...scamDb } : undefined,
     totalSeconds: Math.round((Date.now() - t0) / 1000),
   };
   if (norm.text) await writeFile(path.join(opts.outDir, "input-redacted.txt"), norm.text, "utf8");

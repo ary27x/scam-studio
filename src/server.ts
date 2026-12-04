@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { detectKind, type RawInput } from "./ingest.js";
 import { InputAssessmentError, run, type Format } from "./pipeline.js";
 import { LANGS, AUDIENCES, type LangCode, type Audience } from "./config.js";
+import { listIndicators, scamDbEnabled } from "./scamdb.js";
 
 const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
@@ -50,7 +51,7 @@ app.post("/api/generate", upload.single("file"), (req, res) => {
     const job: Job = { id, status: "running", log: ["Queued..."], base: `/output/web/${id}` };
     jobs.set(id, job);
     queue = queue.then(() =>
-      run({ input, langs, audience, formats, outDir: path.join(OUT, "web", id), log: (m) => job.log.push(m) })
+      run({ input, langs, audience, formats, outDir: path.join(OUT, "web", id), log: (m) => job.log.push(m), recordIndicators: true })
         .then((m) => { job.manifest = m; job.status = "done"; })
         .catch((error: unknown) => {
           if (error instanceof InputAssessmentError) {
@@ -66,6 +67,18 @@ app.post("/api/generate", upload.single("file"), (req, res) => {
     res.json({ id });
   } catch {
     res.status(400).json({ error: "The studio couldn't read those details. Check your input and try again." });
+  }
+});
+
+// Public Scam Database: only extracted identifiers and counts, never the reports' text.
+app.get("/api/scam-db", async (req, res) => {
+  if (!scamDbEnabled()) return res.status(503).json({ error: "The Scam Database isn't set up on this server yet." });
+  try {
+    const one = (v: unknown) => (typeof v === "string" ? v : undefined);
+    res.json(await listIndicators({ q: one(req.query.q), type: one(req.query.type), sort: one(req.query.sort), page: Number(one(req.query.page)) || 0 }));
+  } catch (error) {
+    console.error(String((error as Error)?.message || error));
+    res.status(502).json({ error: "The Scam Database couldn't be loaded. Try again in a moment." });
   }
 });
 

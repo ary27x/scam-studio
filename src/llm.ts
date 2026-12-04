@@ -48,6 +48,10 @@ export const AnalysisSchema = z.object({
   whatToDo: z.array(z.string()).max(3).describe("Protective actions. Reporting advice must only point to 1930, cybercrime.gov.in, or Chakshu on sancharsaathi.gov.in"),
   messageSnippet: z.string().nullable().describe("If the input is a scam message: its opening line paraphrased in max 8 words, personal details removed, links written as hxxp://name[.]tld. Else null."),
   personNames: z.array(z.string()).describe("Every real person name found in the input (victims, scammers, officers) so they can be removed"),
+  detailOwners: z.array(z.object({
+    token: z.string().describe("A hidden-detail token copied exactly from the input, e.g. \"[phone-1 hidden]\""),
+    owner: z.enum(["suspected_scammer", "victim_or_reporter", "official_or_genuine", "unclear"]).describe("suspected_scammer = the input ties it to the scam or the scammer: the number that called or messaged, a link they sent, the scam website, app or group the story describes (e.g. 'the website was ...'), the UPI ID or account victims were asked to pay to, their email or handle. victim_or_reporter = belongs to the person targeted, the writer, or their family (e.g. 'her UPI ID', 'my number'), including accounts that received money from the scammer. official_or_genuine = a real bank, police or helpline contact. unclear = anything else."),
+  })).describe("One entry for EVERY token of the form [type-N hidden] in the input text, for every verdict including uncertain. Empty only if the input has no such tokens."),
 }).superRefine((analysis, ctx) => {
   if (analysis.verdict !== "scam_related") return;
   if (analysis.warningSigns.length < 2) ctx.addIssue({ code: "custom", path: ["warningSigns"], message: "A scam warning needs at least two source-supported signs. Use uncertain if the source does not support them." });
