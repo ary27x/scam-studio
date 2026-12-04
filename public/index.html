@@ -35,6 +35,13 @@ h3{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.5px;co
 .error-dialog p{margin:12px 0 20px;line-height:1.55}
 .error-dialog form{display:flex;justify-content:flex-end}
 .error-dialog button{background:var(--y);color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:10px 16px;min-height:44px;font:inherit;font-weight:800;cursor:pointer}
+.share-dialog{width:min(560px,calc(100% - 32px))}
+.share-dialog .btns{margin-bottom:16px}
+.share-dialog .btns button,.share-dialog .btns a{min-height:44px}
+.share-dialog .btns button:disabled{opacity:.55;cursor:wait}
+.share-dialog [hidden]{display:none}
+.share-dialog #share-status{margin:8px 0 16px;color:var(--mut);min-height:1.5em}
+.share-dialog #share-caption{min-height:80px;margin-top:6px}
 .lang h2{margin:0 0 4px}
 .media{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
 video{width:270px;max-width:100%;border-radius:12px;background:#000}
@@ -89,6 +96,22 @@ video{width:270px;max-width:100%;border-radius:12px;background:#000}
   <h2 id="error-title"></h2>
   <p id="error-message"></p>
   <form method="dialog"><button autofocus>Close</button></form>
+</dialog>
+<dialog class="error-dialog share-dialog" id="share-dialog" aria-labelledby="share-title">
+  <h2 id="share-title">Share warning content</h2>
+  <p>Choose WhatsApp or Instagram from your device’s share menu. You can also download the files and attach them in either app.</p>
+  <div class="btns">
+    <button type="button" id="share-media">Share media</button>
+    <a id="share-whatsapp" target="_blank" rel="noopener noreferrer">Open WhatsApp with caption</a>
+    <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Open Instagram</a>
+  </div>
+  <p id="share-status" role="status"></p>
+  <h3>Download media</h3>
+  <div class="btns" id="share-downloads"></div>
+  <label for="share-caption">Caption</label>
+  <textarea id="share-caption" readonly></textarea>
+  <div class="btns"><button type="button" id="copy-caption">Copy caption</button></div>
+  <form method="dialog"><button>Close</button></form>
 </dialog>
 <script>
 let tab = "text", recBlob = null;
@@ -181,17 +204,97 @@ $("#go").onclick = async () => {
   }
 };
 
-async function shareFile(url, name, text) {
+const shareDialog = $("#share-dialog");
+const shareMedia = $("#share-media");
+const shareStatus = $("#share-status");
+const shareCaption = $("#share-caption");
+let shareOptions = [];
+let shareFileRequest;
+let shareData;
+
+shareDialog.addEventListener("close", () => shareFileRequest?.abort());
+$("#out").addEventListener("click", event => {
+  const button = event.target.closest("[data-share]");
+  if (button) openShare(shareOptions[Number(button.dataset.share)]);
+});
+
+async function openShare({ title, caption, files }) {
+  shareFileRequest?.abort();
+  const request = new AbortController();
+  shareFileRequest = request;
+  shareData = undefined;
+  $("#share-title").textContent = title;
+  shareCaption.value = caption;
+  $("#share-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(caption);
+  $("#share-downloads").replaceChildren(...files.map(file => {
+    const link = document.createElement("a");
+    link.href = file.url;
+    link.download = file.name;
+    link.textContent = file.label;
+    return link;
+  }));
+  const supportsSharing = typeof navigator.share === "function" && typeof navigator.canShare === "function";
+  shareMedia.hidden = !supportsSharing;
+  shareMedia.disabled = true;
+  shareStatus.textContent = supportsSharing ? "Preparing media…" : "Download the media to share it from this device.";
+  shareDialog.showModal();
+  if (!supportsSharing) return;
+
   try {
-    const blob = await fetch(url).then(r => r.blob());
-    const file = new File([blob], name, { type: blob.type });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], text });
-  } catch (e) {}
-  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+    const media = await Promise.all(files.map(async ({ url, name, type }) => {
+      const response = await fetch(url, { signal: request.signal });
+      if (!response.ok) throw new Error("Media unavailable");
+      return new File([await response.blob()], name, { type });
+    }));
+    if (request.signal.aborted) return;
+    if (!navigator.canShare({ files: media })) {
+      shareMedia.hidden = true;
+      shareStatus.textContent = "Download the media to share it from this device.";
+      return;
+    }
+    shareData = { files: media };
+    shareMedia.disabled = false;
+    shareStatus.textContent = "";
+  } catch {
+    if (request.signal.aborted) return;
+    shareMedia.hidden = true;
+    shareStatus.textContent = "Couldn’t prepare media for sharing. Try the download links below.";
+  }
 }
-window.shareFile = shareFile;
+
+shareMedia.onclick = async () => {
+  const request = shareFileRequest;
+  shareMedia.disabled = true;
+  try {
+    await navigator.share(shareData);
+  } catch (error) {
+    if (error.name !== "AbortError" && !request.signal.aborted) {
+      shareStatus.textContent = "Couldn’t open the share menu. Try again or download the media.";
+    }
+  } finally {
+    if (!request.signal.aborted) shareMedia.disabled = false;
+  }
+};
+
+$("#copy-caption").onclick = async () => {
+  const request = shareFileRequest;
+  try {
+    await navigator.clipboard.writeText(shareCaption.value);
+    if (!request.signal.aborted) shareStatus.textContent = "Caption copied.";
+  } catch {
+    if (request.signal.aborted) return;
+    shareCaption.select();
+    shareStatus.textContent = "Caption selected. Use your device’s copy command.";
+  }
+};
+
+function shareButton(title, caption, files) {
+  const index = shareOptions.push({ title, caption, files }) - 1;
+  return "<button type=\"button\" class=\"wa\" data-share=\"" + index + "\">Share to WhatsApp or Instagram</button>";
+}
 
 function show(j) {
+  shareOptions = [];
   const m = j.manifest, b = j.base, a = m.analysis;
   let html = `<div class="card analysis"><h3>${a.verdict === "uncertain" ? "General safety guidance" : "Analysis"}</h3><b style="font-size:20px">${esc(a.scamType)}</b><p>${esc(a.summary)}</p>
   <b>Warning signs</b><ul>${a.warningSigns.map(s => `<li>${esc(s.sign)}</li>`).join("")}</ul>
@@ -201,23 +304,16 @@ function show(j) {
     const f = o.files, st = esc(o.shareText);
     html += `<div class="card lang"><h2>${esc(o.language)}</h2><p>${st}</p><div class="media">`;
     if (f.reel) html += `<div><h3>Reel · ${o.reelSeconds}s</h3><video controls playsinline src="${b}/${f.reel[0]}"><track kind="captions" src="${b}/${f.reel[1]}"></video>
-      <div class="btns"><button onclick="shareFile('${b}/${f.reel[0]}','scam-alert-${lang}.mp4',this.dataset.t)" data-t="${st}" class="wa">Share</button><a href="${b}/${f.reel[0]}" download>Download</a></div></div>`;
+      <div class="btns">${shareButton("Share reel", o.shareText, [{ url: b + "/" + f.reel[0], name: "scam-alert-" + lang + ".mp4", type: "video/mp4", label: "Download reel" }])}<a href="${b}/${f.reel[0]}" download>Download</a></div></div>`;
     if (f.poster) html += `<div class="poster"><h3>Poster</h3><img src="${b}/${f.poster[0]}" alt="${esc(o.altText.poster)}">
-      <div class="btns"><button class="wa" onclick="shareFile('${b}/${f.poster[0]}','scam-poster-${lang}.png',this.dataset.t)" data-t="${st}">Share</button><a href="${b}/${f.poster[2]}" download>A4 PDF (print)</a><a href="${b}/${f.poster[1]}" download>A4 PNG</a></div></div>`;
+      <div class="btns">${shareButton("Share poster", o.shareText, [{ url: b + "/" + f.poster[0], name: "scam-poster-" + lang + ".png", type: "image/png", label: "Download poster" }])}<a href="${b}/${f.poster[2]}" download>A4 PDF (print)</a><a href="${b}/${f.poster[1]}" download>A4 PNG</a></div></div>`;
     html += `</div>`;
     if (f.carousel) html += `<h3 style="margin-top:14px">Carousel · ${f.carousel.length} slides</h3><div class="car">${f.carousel.map((s, i) => `<img src="${b}/${s}" alt="${i === 0 ? esc(o.altText.carousel) : "Slide " + (i + 1)}">`).join("")}</div>
-      <div class="btns"><button class="wa" onclick="shareCarousel(${JSON.stringify(f.carousel.map(s => b + "/" + s)).replace(/"/g, "&quot;")}, this.dataset.t)" data-t="${st}">Share all slides</button></div>`;
+      <div class="btns">${shareButton("Share carousel", o.shareText, f.carousel.map((file, i) => ({ url: b + "/" + file, name: "scam-slide-" + lang + "-" + (i + 1) + ".png", type: "image/png", label: "Download slide " + (i + 1) })))}</div>`;
     html += `</div>`;
   }
   $("#out").innerHTML = html;
 }
-window.shareCarousel = async (urls, text) => {
-  try {
-    const files = await Promise.all(urls.map(async (u, i) => { const bl = await fetch(u).then(r => r.blob()); return new File([bl], `slide-${i + 1}.png`, { type: "image/png" }); }));
-    if (navigator.canShare && navigator.canShare({ files })) return navigator.share({ files, text });
-  } catch (e) {}
-  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
-};
 </script>
 </body>
 </html>
