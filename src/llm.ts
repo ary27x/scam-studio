@@ -36,16 +36,23 @@ function cleanSchema(s: any): any {
 const Icon = z.enum(ICON_KEYS as [string, ...string[]]);
 
 export const AnalysisSchema = z.object({
-  isScamRelated: z.boolean().describe("false if the input has nothing to do with fraud/scams"),
-  inputKind: z.enum(["scam_itself", "about_a_scam"]).describe("scam_itself = the actual scam message/call/site/offer; about_a_scam = news, advisory or victim story"),
+  verdict: z.enum(["scam_related", "uncertain", "unrelated"]).describe("scam_related = clear evidence of a scam or a source describing one; uncertain = a concerning claim without enough evidence; unrelated = ordinary or irrelevant input"),
+  verificationTarget: z.enum(["caller", "debit", "other"]).nullable().describe("For an uncertain verdict: caller = verify who called, debit = verify whether an account was debited, other = all other unclear cases. Null for any other verdict."),
+  reportedOfficialCallerId: z.enum([OFFICIAL.helpline]).nullable().describe("Return the official number only if it matches the displayed or reported incoming caller ID exactly. Return null for outgoing calls, mentions of the helpline by name, and other numbers."),
+  inputKind: z.enum(["scam_itself", "about_a_scam"]).describe("scam_itself = a direct message, call, site or offer under review; about_a_scam = news, advisory or a story describing an incident"),
   scamType: z.string().describe("Short English name, e.g. 'Digital arrest scam', 'Fake KYC update scam'"),
   summary: z.string().describe("2 sentences in English: how this scam works, from the victim's point of view. Never explain how to run it."),
   hook: z.string().describe("Scroll-stopping English hook, max 8 words, e.g. 'Police will NEVER arrest you on video call'"),
-  warningSigns: z.array(z.object({ sign: z.string().describe("max 10 words"), icon: Icon })).min(2).max(4),
+  warningSigns: z.array(z.object({ sign: z.string().describe("One source-supported warning sign, max 10 words"), icon: Icon })).max(4).describe("2–4 source-supported signs for scam_related; empty for uncertain or unrelated"),
   targets: z.string().describe("Who this scam targets"),
-  whatToDo: z.array(z.string()).min(2).max(3).describe("Protective actions. Reporting advice must only point to 1930, cybercrime.gov.in, or Chakshu on sancharsaathi.gov.in"),
+  whatToDo: z.array(z.string()).max(3).describe("Protective actions. Reporting advice must only point to 1930, cybercrime.gov.in, or Chakshu on sancharsaathi.gov.in"),
   messageSnippet: z.string().nullable().describe("If the input is a scam message: its opening line paraphrased in max 8 words, personal details removed, links written as hxxp://name[.]tld. Else null."),
   personNames: z.array(z.string()).describe("Every real person name found in the input (victims, scammers, officers) so they can be removed"),
+}).superRefine((analysis, ctx) => {
+  if (analysis.verdict !== "scam_related") return;
+  if (analysis.warningSigns.length < 2) ctx.addIssue({ code: "custom", path: ["warningSigns"], message: "A scam warning needs at least two source-supported signs. Use uncertain if the source does not support them." });
+  if (analysis.whatToDo.length < 2) ctx.addIssue({ code: "custom", path: ["whatToDo"], message: "Provide at least two protective actions for a scam warning." });
+  checkAccuracy(analysis, ctx);
 });
 export type Analysis = z.infer<typeof AnalysisSchema>;
 
@@ -55,7 +62,7 @@ export const ContentSchema = z.object({
   poster: z.object({
     headline: z.string().describe("max 6 words, the hook"),
     subhead: z.string().describe("max 10 words: what the scam is"),
-    signs: z.array(z.string().describe("max 6 words")).min(3).max(3),
+    signs: z.array(z.string().describe("One of the analysis warning signs, max 6 words")).min(2).max(4),
     action: z.string().describe("max 8 words: the single most important thing to do"),
   }),
   carousel: z.array(z.object({
@@ -75,7 +82,7 @@ export const ContentSchema = z.object({
     poster: z.string(),
     carousel: z.string(),
   }).describe("Accessible image descriptions in the target language"),
-  shareText: z.string().describe("WhatsApp forward message in the target language, max 35 words, ending with the advice to call 1930 written in the target language. No other links or numbers."),
+  shareText: z.string().describe("WhatsApp forward message in the target language, max 35 words. If it mentions 1930, say when to call. No links or other numbers."),
 });
 export type Content = z.infer<typeof ContentSchema>;
 
@@ -88,6 +95,37 @@ SAFETY RULES (mandatory):
 - Do not name real companies/banks/brands as culprits; say "your bank", "a courier company", "police" generically.
 - No victim-blaming, no stereotypes about region, religion, gender, age or class. Empathetic tone.
 `;
+
+const ACCURACY_RULES = `
+ACCURACY RULES:
+- Ground each case detail in the source. Preserve the communication channel, what was requested, and whether money was sent or lost. An SMS asking for an OTP is not evidence of a phone call. A demand to transfer money is not a request for bank account details.
+- Separate what the source actually shows or reports from general safety advice. Do not treat allegations, a debit alert, or an unverified message as confirmation of what happened. Preserve uncertainty when shortening or translating, including in headlines, captions, and share text.
+- UPI: receiving money does not require entering a UPI PIN. Using the PIN to approve an outgoing payment can debit money. Never claim that scanning a QR code or entering a PIN alone always debits money or empties the account.
+- Job and task scams: focus on demands to pay to unlock tasks or withdraw earnings when present. Being offered payment for likes or ratings alone does not prove fraud.
+- For suspicious calls, SMS, or WhatsApp messages, Chakshu is an official reporting option. For financial loss or a confirmed unauthorized debit, prioritize 1930 or cybercrime.gov.in. Digital arrest threats can be reported via 1930 or cybercrime.gov.in even if no money was sent.
+`;
+
+const ACCURACY_CHECKS = [
+  {
+    patterns: [
+      /\bpin\s+(?:always\s+(?:sends|debits|deducts|withdraws)|(?:will\s+(?:empty|drain)|empties|drains)\s+(?:your|the)\s+account)\b/i,
+      /(?:\bpin\b|पिन)\s+(?:डाल|भर)(?:ते ही|ने से)\s+(?:हमेशा[^"।\n]{0,35}पैसे कट|खाता खाली (?:हो|कर))/iu,
+      /(?:\bpin\b|पिन)\s+(?:सिर्फ|केवल)\s+पैसे भेजने के लिए/iu,
+    ],
+    correction: "Receiving money does not require a UPI PIN. Explain that a PIN can authorize an outgoing payment and avoid claiming it always debits money or empties the account.",
+  },
+  {
+    patterns: [/\bno real job pays (?:you )?(?:for|to) (?:likes?|liking|rating)\b/i],
+    correction: "Use the demand for an upfront deposit or a withdrawal fee as the job scam warning sign instead of a blanket claim about paid online tasks.",
+  },
+];
+
+function checkAccuracy(value: Analysis | Content, ctx: z.RefinementCtx) {
+  const serialized = JSON.stringify(value);
+  for (const { patterns, correction } of ACCURACY_CHECKS) {
+    if (patterns.some((pattern) => pattern.test(serialized))) ctx.addIssue({ code: "custom", message: correction });
+  }
+}
 
 async function callTool<T>(schema: z.ZodType<T>, toolName: string, system: string, content: Anthropic.ContentBlockParam[], maxTokens = 4000): Promise<T> {
   if (PROVIDER === "gemini") return callGemini(schema, system, content);
@@ -160,8 +198,12 @@ export interface AnalyzeInput {
 
 export async function analyze(inp: AnalyzeInput): Promise<Analysis> {
   const system = `You are a fraud-awareness analyst for India working with official cyber-crime guidance (I4C, RBI, DoT). You read a scam or a story about a scam and extract an accurate, protective analysis for public-awareness content.
-Known patterns to recognise: digital arrest (fake police/CBI/customs video calls), fake KYC/account block, job/task scams (like videos, then deposit), fake e-challan links, electricity bill disconnection, courier/parcel with drugs, lottery/prize, loan apps, investment/stock tips groups, UPI collect request / QR scams ("scan to receive money" is always false), OTP sharing, sextortion, impersonating relatives/officials.
-${SAFETY_RULES}`;
+Known patterns to recognise: digital arrest, fake KYC/account block, job/task scams, fake e-challan links, electricity bill disconnection, courier/parcel impersonation, lottery/prize, loan apps, investment/stock tips groups, UPI collect request or QR scams, OTP requests, sextortion, and impersonation.
+Use scam_related for a scam supported by the input or a source clearly discussing one. A caller's claimed identity or displayed number, including ${OFFICIAL.helpline}, does not establish who called or whether the call was a scam. A short report like "I got a scam call from [number hidden]" is uncertain with verificationTarget caller. If the caller impersonates an authority and asks for an OTP or payment, evaluate those concrete warning signs. Never identify a caller from a displayed number alone.
+Return reportedOfficialCallerId as "${OFFICIAL.helpline}" only if the source says the incoming call was from ${OFFICIAL.helpline} or that the incoming number displayed was exactly ${OFFICIAL.helpline}. Compare numerals by their numeric value even if shown in a local script. Use null if the caller only claims to represent the helpline, tells someone to call ${OFFICIAL.helpline}, or if someone contacts ${OFFICIAL.helpline} separately for help. Use null for a longer incoming number that contains these digits, such as ${OFFICIAL.helpline}1.
+An ordinary KYC reminder directing someone to their bank's own app or branch, without asking for credentials or payment, is unrelated. An outgoing call to the official helpline, with no described scam incident, is also unrelated. A debit notification the recipient has not verified, without other evidence, is uncertain with verificationTarget debit. Use verificationTarget other for all other uncertain cases. For uncertain and unrelated verdicts, use empty strings, empty warning signs and actions, and a null snippet for unused scam-specific fields.
+${SAFETY_RULES}
+${ACCURACY_RULES}`;
   const content: Anthropic.ContentBlockParam[] = [];
   if (inp.image) content.push({ type: "image", source: { type: "base64", media_type: inp.image.mediaType, data: inp.image.base64 } });
   content.push({
@@ -186,9 +228,13 @@ Write natively in ${L.name} (${L.native}) as people actually speak it, not a sti
 Audience: ${AUDIENCES[audience]}.
 Style: pictures-first, very few words, one idea per line, strong verbs, no exclamation spam, no emojis.
 Strictly respect word limits (count words separated by spaces).
-${SAFETY_RULES}`;
-  const user = `Scam analysis (English, verified):\n${JSON.stringify(a, null, 2)}\n\nWrite the content in ${L.name} for the tool. The official-help end slide/end card with 1930, ${OFFICIAL.portal} and Chakshu is added automatically, so do not repeat helpline details in carousel slides; the poster action and reel can still say "call 1930".`;
+If the analysis verdict is uncertain, write general prevention guidance. Present listed signs as things to watch for, including in the headlines, reel narration and share text. Do not claim that any sign occurred, that a number is fraudulent, or that anyone lost money. Keep any reporting advice conditional on the situation.
+${SAFETY_RULES}
+${ACCURACY_RULES}`;
+  const user = `Source-grounded analysis (English):\n${JSON.stringify(a, null, 2)}\n\nWrite the content in ${L.name} without adding case details beyond the analysis. Use the same ${a.warningSigns.length} warning signs in the poster in the same order. The official-help end slide/end card with 1930, ${OFFICIAL.portal} and Chakshu is added automatically, so do not repeat helpline details in carousel slides; the poster action and reel can still say "call 1930" where appropriate.`;
   const schema = ContentSchema.superRefine((c, ctx) => {
+    checkAccuracy(c, ctx);
+    if (c.poster.signs.length !== a.warningSigns.length) ctx.addIssue({ code: "custom", path: ["poster", "signs"], message: `Use the ${a.warningSigns.length} analyzed warning signs in the same order.` });
     const bad = unofficialSites(JSON.stringify(c));
     if (bad.length) ctx.addIssue({ code: "custom", path: [], message: `mentions non-official websites ${bad.join(", ")}; only ${OFFICIAL.portal} and ${OFFICIAL.chakshu} are allowed` });
     c.carousel.forEach((s, i) => {

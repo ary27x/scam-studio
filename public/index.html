@@ -27,6 +27,12 @@ h3{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.5px;co
 .rec{padding:10px 16px;border-radius:10px;border:2px solid var(--ink);background:#fff;font-weight:700;cursor:pointer}
 .rec.on{background:var(--ink);color:var(--y)}
 #log{font-family:ui-monospace,monospace;font-size:13px;white-space:pre-wrap;background:#111;color:#ddd;border-radius:10px;padding:12px;max-height:220px;overflow:auto;display:none}
+.error-dialog{width:min(480px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:24px;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:16px;box-shadow:0 16px 48px #0004}
+.error-dialog::backdrop{background:#0007}
+.error-dialog h2{margin:0;font-size:22px;line-height:1.25}
+.error-dialog p{margin:12px 0 20px;line-height:1.55}
+.error-dialog form{display:flex;justify-content:flex-end}
+.error-dialog button{background:var(--y);color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:10px 16px;min-height:44px;font:inherit;font-weight:800;cursor:pointer}
 .lang h2{margin:0 0 4px}
 .media{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
 video{width:270px;max-width:100%;border-radius:12px;background:#000}
@@ -77,6 +83,11 @@ video{width:270px;max-width:100%;border-radius:12px;background:#000}
 <pre id="log"></pre>
 <div id="out"></div>
 </main>
+<dialog class="error-dialog" id="error-dialog" role="alertdialog" aria-labelledby="error-title" aria-describedby="error-message">
+  <h2 id="error-title"></h2>
+  <p id="error-message"></p>
+  <form method="dialog"><button autofocus>Close</button></form>
+</dialog>
 <script>
 let tab = "text", recBlob = null;
 document.querySelectorAll("[role=tab]").forEach(b => b.onclick = () => {
@@ -84,10 +95,10 @@ document.querySelectorAll("[role=tab]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[role=tab]").forEach(x => x.setAttribute("aria-selected", x === b));
   document.querySelectorAll("[data-p]").forEach(p => p.hidden = p.dataset.p !== tab);
 });
-fetch("/api/options").then(r => r.json()).then(o => {
+requestJson("/api/options").then(o => {
   document.getElementById("langs").innerHTML = o.langs.map(l =>
     `<label class="chk"><input type="checkbox" name="lang" value="${l.code}" ${["hi","en"].includes(l.code) ? "checked" : ""}>${l.native}</label>`).join("");
-});
+}).catch(error => showError(error.message, "Couldn't load output options"));
 
 // Voice note recording
 let rec, chunks = [];
@@ -106,30 +117,66 @@ document.getElementById("recBtn").onclick = async (e) => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+const errorDialog = $("#error-dialog");
+errorDialog.addEventListener("close", () => $("#go").focus());
+
+function showError(message, title = "Couldn't create a warning") {
+  $("#log").style.display = "none";
+  $("#error-title").textContent = title;
+  $("#error-message").textContent = message;
+  if (!errorDialog.open) errorDialog.showModal();
+}
+
+async function requestJson(url, options) {
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch {
+    throw new Error("Couldn't reach the studio. Check your connection and try again.");
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) throw new Error(data?.error || "The studio sent an unexpected response. Try again in a moment.");
+  return data;
+}
+
 $("#go").onclick = async () => {
   const fd = new FormData();
-  if (tab === "text") { if (!$("#text").value.trim()) return alert("Paste some text first"); fd.append("text", $("#text").value); }
-  if (tab === "url") { if (!$("#url").value.trim()) return alert("Paste a link first"); fd.append("url", $("#url").value); }
-  if (tab === "image") { const f = $("#image").files[0]; if (!f) return alert("Choose an image"); fd.append("file", f); }
+  if (tab === "text") { if (!$("#text").value.trim()) return showError("Paste some text first.", "Add your input"); fd.append("text", $("#text").value); }
+  if (tab === "url") { if (!$("#url").value.trim()) return showError("Paste a link first.", "Add your input"); fd.append("url", $("#url").value); }
+  if (tab === "image") { const f = $("#image").files[0]; if (!f) return showError("Choose an image.", "Add your input"); fd.append("file", f); }
   if (tab === "audio") {
     const f = $("#audio").files[0];
-    if (f) fd.append("file", f); else if (recBlob) fd.append("file", recBlob, "voice-note.webm"); else return alert("Upload or record audio");
+    if (f) fd.append("file", f); else if (recBlob) fd.append("file", recBlob, "voice-note.webm"); else return showError("Upload or record audio.", "Add your input");
     fd.append("kind", "audio"); fd.append("spoken", $("#spoken").value);
   }
-  fd.append("langs", [...document.querySelectorAll("[name=lang]:checked")].map(x => x.value).join(","));
-  fd.append("formats", [...document.querySelectorAll("[name=fmt]:checked")].map(x => x.value).join(","));
+  const langs = [...document.querySelectorAll("[name=lang]:checked")].map(x => x.value).join(",");
+  const formats = [...document.querySelectorAll("[name=fmt]:checked")].map(x => x.value).join(",");
+  if (!langs || !formats) return showError("Pick at least one language and one format.", "Choose output options");
+  fd.append("langs", langs);
+  fd.append("formats", formats);
   fd.append("audience", $("#aud").value);
   $("#go").disabled = true; $("#out").innerHTML = ""; $("#log").style.display = "block"; $("#log").textContent = "Starting...";
-  const r = await fetch("/api/generate", { method: "POST", body: fd }).then(r => r.json());
-  if (r.error) { $("#log").textContent = r.error; $("#go").disabled = false; return; }
-  const poll = async () => {
-    const j = await fetch("/api/jobs/" + r.id).then(r => r.json());
-    $("#log").textContent = j.log.join("\n"); $("#log").scrollTop = 1e9;
-    if (j.status === "running") return setTimeout(poll, 1500);
+  try {
+    const { id } = await requestJson("/api/generate", { method: "POST", body: fd });
+    while (true) {
+      const job = await requestJson("/api/jobs/" + id);
+      if (job.status === "error") {
+        const title = { unrelated: "No clear scam pattern", official_caller_id: "Official helpline number" }[job.errorCode];
+        showError(job.error || "Try again in a moment.", title);
+        return;
+      }
+      $("#log").textContent = job.log.join("\n"); $("#log").scrollTop = 1e9;
+      if (job.status === "done") {
+        show(job);
+        return;
+      }
+      await new Promise(resolve => setTimeout(resolve, 1500));
+    }
+  } catch (error) {
+    showError(error.message);
+  } finally {
     $("#go").disabled = false;
-    if (j.status === "done") show(j);
-  };
-  poll();
+  }
 };
 
 async function shareFile(url, name, text) {
@@ -144,9 +191,9 @@ window.shareFile = shareFile;
 
 function show(j) {
   const m = j.manifest, b = j.base, a = m.analysis;
-  let html = `<div class="card analysis"><h3>Analysis</h3><b style="font-size:20px">${esc(a.scamType)}</b><p>${esc(a.summary)}</p>
+  let html = `<div class="card analysis"><h3>${a.verdict === "uncertain" ? "General safety guidance" : "Analysis"}</h3><b style="font-size:20px">${esc(a.scamType)}</b><p>${esc(a.summary)}</p>
   <b>Warning signs</b><ul>${a.warningSigns.map(s => `<li>${esc(s.sign)}</li>`).join("")}</ul>
-  <b>Who it targets:</b> ${esc(a.targets)}<br><b>What to do</b><ul>${a.whatToDo.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+  ${a.targets ? `<b>Who it targets:</b> ${esc(a.targets)}<br>` : ""}<b>What to do</b><ul>${a.whatToDo.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
   <p class="safe">Removed: ${esc(JSON.stringify(m.safety.redactions))} · names removed: ${m.safety.namesRemoved} · made in ${m.totalSeconds}s</p></div>`;
   for (const [lang, o] of Object.entries(m.outputs)) {
     const f = o.files, st = esc(o.shareText);

@@ -1,13 +1,66 @@
 // End-to-end: input -> normalize -> redact -> analyze -> localize -> render -> manifest.
 import { mkdir, writeFile, rm } from "node:fs/promises";
 import path from "node:path";
-import { LANGS, BRAND, type LangCode, type Audience } from "./config.js";
+import { LANGS, BRAND, OFFICIAL, type LangCode, type Audience } from "./config.js";
 import { normalize, type RawInput } from "./ingest.js";
-import { analyze, localize, PROVIDER, type Content } from "./llm.js";
+import { analyze, localize, PROVIDER, type Analysis, type Content } from "./llm.js";
 import { redact, redactDeep, audit, type RedactionReport } from "./safety.js";
 import { renderPoster, renderCarousel, renderReel } from "./render.js";
 
 export type Format = "reel" | "carousel" | "poster";
+export class InputAssessmentError extends Error {
+  constructor(readonly code: "unrelated" | "official_caller_id", message: string) {
+    super(message);
+  }
+}
+
+const GENERAL_GUIDANCE = {
+  caller: {
+    scamType: "Suspicious call",
+    summary: "A suspicious call was reported. The details provided cannot establish who called or what they wanted.",
+    hook: "Suspicious call? Pause before you act.",
+    warningSigns: [
+      { sign: "Watch for requests for OTPs or PINs", icon: "otp" },
+      { sign: "Watch for pressure to pay immediately", icon: "rupee" },
+    ],
+    whatToDo: ["Hang up and verify through a trusted official channel.", "Keep OTPs and PINs private.", `If you lost money to fraud, dial ${OFFICIAL.helpline} promptly.`],
+  },
+  debit: {
+    scamType: "Unverified debit alert",
+    summary: "A debit alert was reported. The details provided do not establish whether money was debited.",
+    hook: "Unexpected debit alert? Check your bank app.",
+    warningSigns: [
+      { sign: "Watch for links asking you to sign in", icon: "link" },
+      { sign: "Watch for requests to share bank codes", icon: "otp" },
+    ],
+    whatToDo: ["Check the transaction directly in your bank app or with your bank.", `If you confirm an unauthorized debit, dial ${OFFICIAL.helpline} promptly.`],
+  },
+  other: {
+    scamType: "Suspicious contact",
+    summary: "A possible scam was reported. The details provided do not establish the type of scam.",
+    hook: "Unexpected request? Pause and verify.",
+    warningSigns: [
+      { sign: "Watch for pressure to act or pay", icon: "clock" },
+      { sign: "Watch for requests for private codes", icon: "otp" },
+    ],
+    whatToDo: ["Verify the request through a trusted official channel.", `If you lost money to fraud, dial ${OFFICIAL.helpline} promptly.`],
+  },
+} satisfies Record<NonNullable<Analysis["verificationTarget"]>, Pick<Analysis, "scamType" | "summary" | "hook" | "warningSigns" | "whatToDo">>;
+
+const INPUT_DIGIT_SETS = ["०१२३४५६७८९", "০১২৩৪৫৬৭৮৯", "௦௧௨௩௪௫௬௭௮௯", "౦౧౨౩౪౫౬౭౮౯"];
+const INPUT_DIGITS = new Map(INPUT_DIGIT_SETS.flatMap(digits => [...digits].map((digit, index) => [digit, String(index)] as const)));
+const OFFICIAL_CALLER_NUMBER = `(?<![\\p{L}\\p{N}+])${OFFICIAL.helpline}(?![\\p{L}\\p{N}]|[ -]+\\d)`;
+const OFFICIAL_NUMBER_IN_TEXT = new RegExp(OFFICIAL_CALLER_NUMBER, "u");
+const OFFICIAL_CALLER_REPORT = new RegExp([
+  `\\b(?:i|we|he|she|they)\\s+(?:(?:just|recently)\\s+)?(?:got|received|missed|answered)\\s+(?:(?:a|an|the|another)\\s+)?(?:(?:scam|fake|fraudulent|suspicious|incoming|phone)\\s+){0,3}(?:call|callback)\\s+from\\s+\\(?${OFFICIAL_CALLER_NUMBER}`,
+  `\\b(?:caller[ -]?id|incoming number|incoming call|phone screen)\\s+(?:showed|shows|displayed|displays|said|was)\\s+(?:the number\\s+)?\\(?${OFFICIAL_CALLER_NUMBER}`,
+  `${OFFICIAL_CALLER_NUMBER}\\s+से\\s+(?:(?:फर्जी|फ़र्ज़ी|फ्रॉड|स्कैम|संदिग्ध)\\s+)?(?:कॉल|फ़ोन|फोन)\\s+(?:आया|आयी|आई|आए|दिखा|दिखी|मिला|मिली)`,
+].join("|"), "iu");
+
+function officialCallerIdError() {
+  return new InputAssessmentError("official_caller_id", `${OFFICIAL.helpline} is India’s official cyber fraud helpline and a trusted number to dial. Please double-check the number in your call log. Caller IDs can be spoofed, so hang up and dial ${OFFICIAL.helpline} yourself if you’re unsure. Keep OTPs, PINs and bank details private. If you lost money, report it promptly at ${OFFICIAL.portal} or by dialing ${OFFICIAL.helpline}.`);
+}
+
 export interface RunOptions {
   input: RawInput;
   langs: LangCode[];
@@ -21,23 +74,30 @@ export interface RunOptions {
 export async function run(opts: RunOptions) {
   const log = opts.log ?? ((m: string) => console.log(m));
   const t0 = Date.now();
-  await mkdir(opts.outDir, { recursive: true });
   const report: RedactionReport = {};
 
   log(`Reading ${opts.input.kind} input...`);
   const norm = await normalize(opts.input, log);
-  if (norm.text) norm.text = redact(norm.text, [], report);
+  if (norm.text) norm.text = redact(norm.text.replace(/\p{Nd}/gu, digit => INPUT_DIGITS.get(digit) ?? digit), [], report);
+  if (norm.text && OFFICIAL_CALLER_REPORT.test(norm.text)) throw officialCallerIdError();
 
   log(`Analyzing the scam with ${PROVIDER === "gemini" ? "Gemini" : "Claude"}...`);
   const raw = await analyze({ text: norm.text, image: norm.image, sourceNote: norm.sourceNote });
-  if (!raw.isScamRelated) throw new Error("This input does not look scam-related. Please share a scam message, call, offer, or a story/advisory about a scam.");
+  if (raw.reportedOfficialCallerId === OFFICIAL.helpline && (!norm.text || OFFICIAL_NUMBER_IN_TEXT.test(norm.text))) throw officialCallerIdError();
+  if (raw.verdict === "unrelated") {
+    throw new InputAssessmentError("unrelated", "The details provided do not show a scam pattern. Verify any request through a trusted official channel before acting.");
+  }
   const names = raw.personNames ?? [];
-  const analysis = redactDeep({ ...raw, personNames: [] as string[] }, names, report);
-  log(`Detected: ${analysis.scamType}`);
+  const details = raw.verdict === "uncertain"
+    ? { ...raw, ...GENERAL_GUIDANCE[raw.verificationTarget ?? "other"], targets: "", messageSnippet: null }
+    : raw;
+  const analysis = redactDeep({ ...details, isScamRelated: raw.verdict === "scam_related", personNames: [] as string[] }, names, report);
+  log(`${raw.verdict === "uncertain" ? "Preparing general safety advice" : "Detected"}: ${analysis.scamType}`);
 
   log(`Writing content for ${opts.langs.map((l) => LANGS[l].name).join(", ")} (${opts.audience})...`);
   const contents = await Promise.all(opts.langs.map(async (l) => [l, redactDeep(await localize(analysis, l, opts.audience), names, report)] as [LangCode, Content]));
 
+  await mkdir(opts.outDir, { recursive: true });
   const outputs: Record<string, any> = {};
   for (const [lang, c] of contents) {
     const dir = path.join(opts.outDir, lang);

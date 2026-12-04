@@ -59,11 +59,10 @@ export async function normalize(inp: RawInput, log: (m: string) => void = () => 
     case "audio": {
       log("Transcribing audio locally with Whisper (first run downloads the model)...");
       const text = await transcribe(inp.file!.buffer, inp.file!.name, WHISPER_LANG[inp.spokenLang ?? "hi"] ?? "hindi");
-      log(`Transcript: ${text.slice(0, 120)}...`);
       return { kind: "audio", sourceNote: "transcript of a phone call recording or voice note (may be Hindi/English/Hinglish)", text };
     }
     case "url": {
-      log(`Fetching article ${inp.url}`);
+      log("Fetching the article...");
       const text = await fetchArticle(inp.url!);
       return { kind: "url", sourceNote: "news article or official advisory", text };
     }
