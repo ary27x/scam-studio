@@ -8,12 +8,13 @@ import { detectKind, type RawInput } from "./ingest.js";
 import { InputAssessmentError, run, type Format } from "./pipeline.js";
 import { LANGS, AUDIENCES, type LangCode, type Audience } from "./config.js";
 import { listIndicators, scamDbEnabled } from "./scamdb.js";
+import { ProgressTracker } from "./progress.js";
 
 const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 const OUT = path.resolve("output");
 
-interface Job { id: string; status: "running" | "done" | "error"; log: string[]; manifest?: any; error?: string; errorCode?: InputAssessmentError["code"]; base: string }
+interface Job { id: string; status: "running" | "done" | "error"; log: string[]; manifest?: any; error?: string; errorCode?: InputAssessmentError["code"]; base: string; tracker: ProgressTracker }
 const jobs = new Map<string, Job>();
 let queue: Promise<unknown> = Promise.resolve(); // render one job at a time (CPU-heavy)
 
@@ -48,11 +49,11 @@ app.post("/api/generate", upload.single("file"), (req, res) => {
     if (!langs.length || !formats.length) return res.status(400).json({ error: "Pick at least one language and one format." });
 
     const id = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19) + "-" + randomUUID().slice(0, 6);
-    const job: Job = { id, status: "running", log: ["Queued..."], base: `/output/web/${id}` };
+    const job: Job = { id, status: "running", log: ["Queued..."], base: `/output/web/${id}`, tracker: new ProgressTracker(langs, formats) };
     jobs.set(id, job);
     queue = queue.then(() =>
-      run({ input, langs, audience, formats, outDir: path.join(OUT, "web", id), log: (m) => job.log.push(m), recordIndicators: true })
-        .then((m) => { job.manifest = m; job.status = "done"; })
+      run({ input, langs, audience, formats, outDir: path.join(OUT, "web", id), log: (m) => job.log.push(m), progress: (e) => job.tracker.apply(e), recordIndicators: true })
+        .then((m) => { job.manifest = m; job.tracker.finish(); job.status = "done"; })
         .catch((error: unknown) => {
           if (error instanceof InputAssessmentError) {
             job.errorCode = error.code;
@@ -61,6 +62,7 @@ app.post("/api/generate", upload.single("file"), (req, res) => {
             console.error(`Scam Studio job ${id} failed during generation.`);
             job.error = "The studio couldn't create your content. Try again in a moment.";
           }
+          job.tracker.fail();
           job.status = "error";
         }),
     );
@@ -85,7 +87,8 @@ app.get("/api/scam-db", async (req, res) => {
 app.get("/api/jobs/:id", (req, res) => {
   const job = jobs.get(req.params.id);
   if (!job) return res.status(404).json({ error: "This generation is no longer available. Submit your input again." });
-  res.json(job);
+  const { tracker, ...rest } = job;
+  res.json({ ...rest, progress: tracker.snapshot() });
 });
 
 const handleUploadError: ErrorRequestHandler = (error, _req, res, next) => {

@@ -290,7 +290,12 @@ export async function renderCarousel(c: Content, a: Analysis, lang: LangCode, di
   return files;
 }
 
-export async function renderReel(c: Content, a: Analysis, lang: LangCode, dir: string, log: (m: string) => void = () => {}): Promise<{ files: string[]; duration: number }> {
+export interface ReelHooks {
+  onVoiceDone?: (scenes: number) => void;
+  onFrames?: (done: number, total: number, seconds: number) => void;
+}
+
+export async function renderReel(c: Content, a: Analysis, lang: LangCode, dir: string, log: (m: string) => void = () => {}, hooks: ReelHooks = {}): Promise<{ files: string[]; duration: number }> {
   const L = LANGS[lang];
   const work = path.join(dir, "_reel");
   await mkdir(work, { recursive: true });
@@ -334,10 +339,13 @@ export async function renderReel(c: Content, a: Analysis, lang: LangCode, dir: s
   ff.stderr.on("data", (d) => (ffErr += d.toString()));
   const done = new Promise<void>((res, rej) => ff.on("close", (code) => (code === 0 ? res() : rej(new Error("ffmpeg reel failed: " + ffErr.slice(-800))))));
   log(`[${lang}] rendering ${frames} frames (${total.toFixed(1)}s)`);
+  hooks.onVoiceDone?.(plan.length);
+  hooks.onFrames?.(0, frames, +total.toFixed(1));
   for (let f = 0; f < frames; f++) {
     await page.evaluate((tt) => (window as any).seek(tt), f / fps);
     const buf = await page.screenshot({ type: "jpeg", quality: 82 });
     if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r));
+    if ((f + 1) % 12 === 0 || f + 1 === frames) hooks.onFrames?.(f + 1, frames, +total.toFixed(1));
   }
   ff.stdin.end();
   await done;

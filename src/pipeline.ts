@@ -8,6 +8,7 @@ import { redact, redactDeep, audit, type RedactionReport } from "./safety.js";
 import { renderPoster, renderCarousel, renderReel } from "./render.js";
 import { tokenizeIndicators, pickScammerIndicators, scrubTokens, type Indicator } from "./indicators.js";
 import { recordIndicators, scamDbEnabled } from "./scamdb.js";
+import type { ProgressEvent } from "./progress.js";
 
 export type Format = "reel" | "carousel" | "poster";
 export class InputAssessmentError extends Error {
@@ -72,14 +73,17 @@ export interface RunOptions {
   log?: (m: string) => void;
   keepHtml?: boolean;
   recordIndicators?: boolean; // web reports only; the CLI (used for samples) never writes to the Scam Database
+  progress?: (e: ProgressEvent) => void; // structured stage events for the Studio's progress UI
 }
 
 export async function run(opts: RunOptions) {
   const log = opts.log ?? ((m: string) => console.log(m));
+  const emit = opts.progress ?? (() => {});
   const t0 = Date.now();
   const report: RedactionReport = {};
 
   log(`Reading ${opts.input.kind} input...`);
+  emit({ stage: "read", status: "active", label: { text: "Reading text input", image: "Reading screenshot", audio: "Transcribing audio", url: "Fetching article" }[opts.input.kind] });
   const norm = await normalize(opts.input, log);
   // Scam Database: for typed/pasted text reports, swap identifiers for tokens before anything reaches the AI.
   let indicators: Indicator[] = [];
@@ -89,8 +93,10 @@ export async function run(opts: RunOptions) {
     norm.text = redact(text, [], report);
   }
   if (norm.text && OFFICIAL_CALLER_REPORT.test(norm.text)) throw officialCallerIdError();
+  emit({ stage: "read", status: "done" });
 
   log(`Analyzing the scam with ${PROVIDER === "gemini" ? "Gemini" : "Claude"}...`);
+  emit({ stage: "analyze", status: "active", label: `Analyzing the scam with ${PROVIDER === "gemini" ? "Gemini" : "Claude"}` });
   const raw = await analyze({ text: norm.text, image: norm.image, sourceNote: norm.sourceNote });
   const scammerIndicators = pickScammerIndicators(indicators, raw.detailOwners?.filter((d) => d.owner === "suspected_scammer").map((d) => d.token));
   raw.detailOwners = [];
@@ -104,21 +110,28 @@ export async function run(opts: RunOptions) {
     : raw;
   const analysis = scrubTokens(redactDeep({ ...details, isScamRelated: raw.verdict === "scam_related", personNames: [] as string[] }, names, report));
   log(`${raw.verdict === "uncertain" ? "Preparing general safety advice" : "Detected"}: ${analysis.scamType}`);
+  emit({ stage: "analyze", status: "done", label: raw.verdict === "uncertain" ? `Preparing general safety advice: ${analysis.scamType}` : `Detected: ${analysis.scamType}` });
 
   // Store only identifiers the report ties to the scammer. A database problem never blocks the warning content.
   let scamDb: { recorded: number } | { error: string } | undefined;
   if (scammerIndicators.length) {
+    const n = `${scammerIndicators.length} suspicious identifier${scammerIndicators.length > 1 ? "s" : ""}`;
+    emit({ stage: "scamdb", status: "active" });
     try {
       scamDb = { recorded: await recordIndicators(scammerIndicators) };
-      log(`Added ${scammerIndicators.length} suspicious identifier${scammerIndicators.length > 1 ? "s" : ""} to the Scam Database`);
+      log(`Added ${n} to the Scam Database`);
+      emit({ stage: "scamdb", status: "done", label: `Added ${n} to the Scam Database` });
     } catch (e) {
       console.error(String((e as Error)?.message || e));
       scamDb = { error: "Could not update the Scam Database" };
+      emit({ stage: "scamdb", status: "skipped", label: "Scam Database not updated", detail: "Your warning content is still being made." });
     }
   }
 
   log(`Writing content for ${opts.langs.map((l) => LANGS[l].name).join(", ")} (${opts.audience})...`);
+  emit({ stage: "write", status: "active" });
   const contents = await Promise.all(opts.langs.map(async (l) => [l, scrubTokens(redactDeep(await localize(analysis, l, opts.audience), names, report))] as [LangCode, Content]));
+  emit({ stage: "write", status: "done" });
 
   await mkdir(opts.outDir, { recursive: true });
   const outputs: Record<string, any> = {};
@@ -128,20 +141,33 @@ export async function run(opts: RunOptions) {
     const entry: any = { language: LANGS[lang].name, files: {}, altText: c.altText, shareText: c.shareText };
     if (opts.formats.includes("poster")) {
       log(`[${lang}] rendering poster (phone + A4)...`);
+      emit({ stage: `${lang}:poster`, status: "active" });
       entry.files.poster = rel(opts.outDir, await renderPoster(c, analysis, lang, dir));
+      emit({ stage: `${lang}:poster`, status: "done", detail: "Phone + A4 print" });
     }
     if (opts.formats.includes("carousel")) {
       log(`[${lang}] rendering carousel...`);
+      emit({ stage: `${lang}:carousel`, status: "active" });
       entry.files.carousel = rel(opts.outDir, await renderCarousel(c, analysis, lang, dir));
+      emit({ stage: `${lang}:carousel`, status: "done", detail: `${entry.files.carousel.length} slides` });
     }
     if (opts.formats.includes("reel")) {
       const ts = Date.now();
-      const r = await renderReel(c, analysis, lang, dir, log);
+      emit({ stage: `${lang}:voice`, status: "active" });
+      const r = await renderReel(c, analysis, lang, dir, log, {
+        onVoiceDone: (scenes) => {
+          emit({ stage: `${lang}:voice`, status: "done", detail: `${scenes} scenes` });
+          emit({ stage: `${lang}:reel`, status: "active" });
+        },
+        onFrames: (done, total, seconds) => emit({ frames: { lang, done, total, seconds } }),
+      });
       entry.files.reel = rel(opts.outDir, r.files);
       entry.reelSeconds = +r.duration.toFixed(1);
       entry.reelRenderSeconds = Math.round((Date.now() - ts) / 1000);
       log(`[${lang}] reel ${entry.reelSeconds}s rendered in ${entry.reelRenderSeconds}s`);
+      emit({ stage: `${lang}:reel`, status: "done", detail: `${entry.reelSeconds}s reel, rendered in ${entry.reelRenderSeconds}s` });
     }
+    emit({ stage: `${lang}:done`, status: "done" });
     const texts = collectStrings(c);
     entry.safetyAudit = audit(texts);
     await writeFile(path.join(dir, "content.json"), JSON.stringify(c, null, 2), "utf8");

@@ -4,71 +4,196 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scam Studio · EnfoldAI</title>
+<link rel="stylesheet" href="/theme.css">
 <style>
-:root{--y:#FFD60A;--ink:#111;--mut:#555;--bg:#fafaf7;--line:#ddd}
-*{box-sizing:border-box}
-body{margin:0;font-family:"Noto Sans","Noto Sans Devanagari",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:var(--ink);color:#fff;padding:16px;display:flex;align-items:center;gap:12px}
-header b{color:var(--y)}
-header .sub{color:#bbb;font-size:14px}
-.navbtn{margin-left:auto;flex:none;background:var(--y);color:var(--ink);border:2px solid var(--y);border-radius:10px;padding:9px 14px;font-weight:800;text-decoration:none;font-size:15px}
-.navbtn:hover,.navbtn:focus-visible{background:#fff;border-color:#fff}
-main{max-width:980px;margin:0 auto;padding:16px}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.tabs button{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:15px}
-.tabs button[aria-selected=true]{background:var(--ink);color:var(--y)}
-textarea,input[type=url],select{width:100%;font:inherit;padding:10px;border:2px solid var(--line);border-radius:10px}
-textarea{min-height:130px}
-.row{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
-.row>div{flex:1;min-width:220px}
-label.chk{display:inline-flex;align-items:center;gap:6px;margin:4px 10px 4px 0;font-weight:600}
-h3{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
-.go{margin-top:16px;width:100%;padding:16px;font-size:18px;font-weight:800;background:var(--y);border:3px solid var(--ink);border-radius:12px;cursor:pointer}
-.go:disabled{opacity:.5;cursor:wait}
-.rec{padding:10px 16px;border-radius:10px;border:2px solid var(--ink);background:#fff;font-weight:700;cursor:pointer}
-.rec.on{background:var(--ink);color:var(--y)}
-#log{font-family:ui-monospace,monospace;font-size:13px;white-space:pre-wrap;background:#111;color:#ddd;border-radius:10px;padding:12px;max-height:220px;overflow:auto;display:none}
-.error-dialog{width:min(480px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:24px;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:16px;box-shadow:0 16px 48px #0004}
-.error-dialog::backdrop{background:#0007}
-.error-dialog h2{margin:0;font-size:22px;line-height:1.25}
-.error-dialog p{margin:12px 0 20px;line-height:1.55}
-.error-dialog form{display:flex;justify-content:flex-end}
-.error-dialog button{background:var(--y);color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:10px 16px;min-height:44px;font:inherit;font-weight:800;cursor:pointer}
-.lang h2{margin:0 0 4px}
-.media{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
-video{width:270px;max-width:100%;border-radius:12px;background:#000}
-.poster img{width:270px;max-width:100%;border-radius:12px;border:1px solid var(--line)}
-.car{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;max-width:100%;padding-bottom:6px}
-.car img{width:240px;flex:none;scroll-snap-align:start;border-radius:10px;border:1px solid var(--line)}
-.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.btns a,.btns button{display:inline-block;padding:9px 14px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);font-weight:700;text-decoration:none;font-size:14px;cursor:pointer}
-.btns .wa{background:#1f7a3a;border-color:#1f7a3a;color:#fff}
-.analysis li{margin:4px 0}
-.hint{color:var(--mut);font-size:14px}
-.safe{font-size:13px;color:var(--mut)}
+/* ---------- Studio page ---------- */
+.hero{position:relative;padding:34px 2px 24px;isolation:isolate}
+.hero::before{content:"";position:absolute;z-index:-1;top:-40px;right:0;width:min(460px,90%);height:300px;border-radius:50%;background:radial-gradient(closest-side,#FFD60A40,transparent);filter:blur(10px);animation:drift 16s ease-in-out infinite alternate;pointer-events:none}
+.hero h1{margin:14px 0 10px;max-width:19ch;font-size:clamp(30px,4.8vw,46px);line-height:1.06;letter-spacing:-.03em;font-weight:800}
+.hero h1 mark{color:inherit;background:linear-gradient(transparent 60%,var(--y) 60%,var(--y) 92%,transparent 92%);padding:0 .06em}
+.hero p{margin:0;max-width:62ch;color:var(--mut);font-size:16.5px;line-height:1.6}
+.specs{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;padding:0;list-style:none}
+.specs li{font-size:13px;font-weight:600;color:#3B3F47;background:#ffffffb3;border:1px solid var(--line);border-radius:4px;padding:5px 9px}
+@keyframes drift{to{transform:translate(-60px,30px) scale(1.12)}}
+
+.studio{padding:0;overflow:hidden;box-shadow:var(--sh-md)}
+.studio>section{padding:22px}
+.studio>section+section{border-top:1px solid var(--line);background:linear-gradient(#FCFBF8,#fff 60%)}
+.sec-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.sec-h .n{align-self:center;width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:5px;background:var(--ink);color:var(--y);font-size:12px;font-weight:800}
+.sec-h strong{font-size:16px;letter-spacing:-.01em}
+.sec-h span.hint{font-size:13.5px}
+
+.tabs{display:flex;gap:4px;padding:4px;margin-bottom:14px;background:var(--sunk);border:1px solid var(--line);border-radius:8px}
+.tabs button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 12px;font:inherit;font-size:14px;font-weight:650;color:var(--mut);background:transparent;border:0;border-radius:5px;cursor:pointer;transition:background-color .2s,color .2s,box-shadow .2s var(--ease)}
+.tabs button svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s var(--ease)}
+.tabs button:hover{color:var(--ink);background:#ffffff8c}
+.tabs button:hover svg{transform:translateY(-1px)}
+.tabs button[aria-selected=true]{color:var(--ink);background:#fff;box-shadow:0 1px 2px #0E0F121f,0 0 0 1px var(--line),inset 0 -2px 0 var(--y)}
+.tabs button[aria-selected=true] svg{stroke:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+[data-p]:not([hidden]){animation:rise .28s var(--ease)}
+[data-p] .hint{margin:10px 0}
+.recrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rec.on{color:#fff;background:linear-gradient(#C8321F,#A8261A);border-color:#8E1F15;animation:recpulse 1.4s ease-out infinite}
+@keyframes recpulse{0%{box-shadow:0 0 0 0 #B4231866}100%{box-shadow:0 0 0 10px #B4231800}}
+#spoken{display:inline-block;width:auto;min-width:170px;padding-top:7px;padding-bottom:7px;margin:0 4px}
+
+.row{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:20px}
+.go{width:100%;min-height:56px;margin-top:20px;font-size:17px;font-weight:800;letter-spacing:-.005em;overflow:hidden}
+.go::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffff8c 50%,transparent 65%);transform:translateX(-110%);transition:transform .7s var(--ease);pointer-events:none}
+.go:hover::after{transform:translateX(110%)}
+.go .arr{transition:transform .2s var(--ease)}
+.go:hover .arr{transform:translateX(4px)}
+.go:disabled{opacity:1;cursor:progress;color:#5c4d00;background:repeating-linear-gradient(-45deg,var(--y) 0 12px,#FFE04D 12px 24px);background-size:34px 34px;animation:stripes 1s linear infinite}
+.go:disabled .arr{display:none}
+.go:disabled::before{content:"";width:16px;height:16px;border:2.5px solid #5c4d00;border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+.safe{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;padding:11px 13px;font-size:13px;line-height:1.55;color:var(--mut);background:var(--sunk);border:1px solid var(--line);border-radius:var(--r)}
+.safe svg{width:16px;height:16px;flex:none;margin-top:1px;fill:none;stroke:var(--ok);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Results ---------- */
+#out>.card{animation:rise .5s var(--ease) both}
+#out>.card:nth-child(2){animation-delay:.08s}
+#out>.card:nth-child(3){animation-delay:.16s}
+#out>.card:nth-child(n+4){animation-delay:.24s}
+.analysis{box-shadow:inset 4px 0 0 var(--y),var(--sh-sm)}
+.analysis>b:first-of-type{display:block;font-size:22px!important;line-height:1.25;letter-spacing:-.015em;margin-bottom:4px}
+.analysis>b:not(:first-of-type){display:block;margin:16px 0 6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.analysis>p{margin:4px 0 14px;color:#33363d;line-height:1.6;max-width:75ch}
+.analysis ul{list-style:none;padding:0;margin:8px 0 16px;display:grid;gap:6px}
+.analysis li{position:relative;padding:8px 12px 8px 34px;margin:0;background:#FBFAF7;border:1px solid var(--line);border-radius:var(--r);line-height:1.5}
+.analysis li::before{content:"";position:absolute;left:12px;top:13px;width:10px;height:10px;border-radius:2px}
+.analysis ul:nth-of-type(1) li::before{background:var(--y);box-shadow:0 0 0 1.5px var(--ink)}
+.analysis ul:nth-of-type(2) li::before{background:var(--ok)}
+.lang>h2{margin:0 0 6px;font-size:24px;letter-spacing:-.02em}
+.lang>p{margin:0 0 18px;padding:10px 14px;font-size:14.5px;line-height:1.55;color:#33363d;background:#FBFAF7;border-left:3px solid var(--y);border-radius:0 var(--r) var(--r) 0}
+.media{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+video,.poster img,.car img{display:block;border:1px solid var(--line);border-radius:8px;box-shadow:var(--sh-sm);transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+video{width:270px;max-width:100%;background:#000}
+.poster img{width:270px;max-width:100%}
+.poster img:hover,.car img:hover,video:hover{transform:translateY(-3px);box-shadow:0 14px 30px -16px #0E0F1266}
+.car{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;max-width:100%;padding:4px 2px 10px;scrollbar-width:thin}
+.car img{width:240px;flex:none;scroll-snap-align:start}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btns a,.btns button{min-height:38px;padding:0 13px;font-size:13.5px}
+.lang h3{font-size:13px;text-transform:none;letter-spacing:.01em;color:var(--ink)}
+
+/* ---------- Generation progress ---------- */
+.prog[hidden],.prog [hidden]{display:none!important}
+.prog{animation:rise .35s var(--ease);box-shadow:var(--sh-md)}
+.prog-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.prog-title{font-size:20px;font-weight:800;line-height:1.25;letter-spacing:-.015em}
+.prog-sub{color:var(--mut);font-size:14px;margin-top:4px;min-height:21px}
+.prog-sub:not(:empty){animation:fade .3s ease}
+.prog-pct{font-size:32px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.bar{position:relative;height:12px;margin:14px 0 8px;background:var(--sunk);border:1px solid var(--line-strong);border-radius:4px;overflow:hidden;box-shadow:inset 0 1px 2px #0E0F1214}
+.bar .fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(180deg,var(--y-hi),var(--y-lo));box-shadow:1px 0 0 var(--y-edge);transition:width .6s var(--ease),background-color .3s}
+.bar .fill::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,#0000 0 10px,#ffffff73 10px 20px);background-size:28px 28px;animation:stripes 1s linear infinite}
+.prog.is-done .bar .fill{background:linear-gradient(180deg,#24A148,var(--ok));box-shadow:none}
+.prog.is-done .bar .fill::after,.prog.is-failed .bar .fill::after{animation:none;opacity:0}
+.prog.is-failed .bar .fill{background:linear-gradient(180deg,#D23B2A,var(--bad))}
+.prog-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.live{margin-top:14px;display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,var(--ink),var(--ink-2));color:#fff;border-radius:var(--r);padding:10px 14px;font-size:14px;font-weight:600;animation:rise .3s var(--ease)}
+.live b{color:var(--y);font-variant-numeric:tabular-nums}
+.live .dot{width:9px;height:9px;flex:none;border-radius:2px;background:var(--y);animation:pulse 1.2s ease-in-out infinite}
+.steps{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+.step{display:flex;align-items:flex-start;gap:10px;padding:7px 8px;border-radius:var(--r);transition:background-color .3s,color .3s}
+.step.enter{animation:rise .3s var(--ease)}
+.step .mark{flex:none;width:22px;height:22px;margin-top:1px;border-radius:6px;border:2px solid #CFCAC0;display:grid;place-items:center;transition:background-color .3s,border-color .3s,transform .3s var(--ease)}
+.step .mark svg{width:13px;height:13px;stroke-width:3.5;fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
+.step.s-done .mark svg,.step.s-error .mark svg{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+.step .lbl{font-weight:600;line-height:1.4}
+.step .det{display:block;color:var(--mut);font-size:13px;margin-top:1px}
+.step.s-pending{color:var(--mut-2)}
+.step.s-active{background:#FFF8D6;color:var(--ink);box-shadow:inset 3px 0 0 var(--y)}
+.step.s-active .mark{border-radius:50%;border-color:var(--ink);border-top-color:transparent;animation:spin .8s linear infinite}
+.step.s-done .mark{background:var(--ok);border-color:var(--ok)}
+.step.s-error{background:#FDECEA;color:var(--bad);box-shadow:inset 3px 0 0 var(--bad)}
+.step.s-error .mark{background:var(--bad);border-color:var(--bad)}
+.step.s-skipped .mark{background:var(--warn);border-color:var(--warn)}
+.step .mini{display:block;height:5px;margin-top:7px;width:min(260px,100%);background:#E9E6DF;border-radius:2px;overflow:hidden}
+.step .mini i{display:block;height:100%;width:0;background:var(--ink);transition:width .6s var(--ease)}
+.langs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px}
+.lcard{border:1px solid var(--line);border-radius:8px;padding:12px 8px 8px;background:#FDFCFA;transition:border-color .3s,box-shadow .3s,background-color .3s}
+.lcard.on{border-color:var(--ink);background:#fff;box-shadow:0 10px 24px -16px #0E0F1259}
+.lcard.ok{border-color:#B7DDC4;background:#F6FBF8}
+.lcard.bad{border-color:#F1B8B1}
+.lcard h4{margin:0 8px 4px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px;letter-spacing:-.01em}
+.lcard .pill{font-size:12px;font-weight:700;border-radius:4px;padding:3px 8px;border:1px solid currentColor;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lcard.on .pill{color:var(--ink);background:var(--y);border-color:var(--y-edge)}
+.lcard.ok .pill{color:#fff;background:var(--ok);border-color:var(--ok)}
+.lcard.bad .pill{color:#fff;background:var(--bad);border-color:var(--bad)}
+.lcard .steps{margin-top:4px}
+.done-box,.err-box{margin-top:16px;border-radius:8px;padding:18px;display:flex;gap:16px;align-items:flex-start;animation:rise .45s var(--ease)}
+.done-box{background:linear-gradient(180deg,#EEF8F2,#F7FCF9);border:1px solid #9FD0AF}
+.err-box{background:linear-gradient(180deg,#FDEDEA,#FEF6F5);border:1px solid #EDA79E}
+.done-box h3,.err-box h3{margin:0;font-size:18px;color:var(--ink);text-transform:none;letter-spacing:-.01em}
+.done-box p,.err-box p{margin:6px 0 14px;line-height:1.55;color:#33363d}
+.done-box .pbtn,.err-box .pbtn{margin:0 8px 6px 0}
+.burst{flex:none;width:46px;height:46px;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.burst rect{fill:var(--ok)}
+.burst path{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30;animation:draw .5s .15s ease-out forwards}
+.xmark{flex:none;width:46px;height:46px;border-radius:10px;background:var(--bad);color:#fff;display:grid;place-items:center;font-size:28px;font-weight:700;line-height:1;animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
+.techlog{margin-top:16px;font-size:14px;color:var(--mut)}
+.techlog summary{cursor:pointer;font-weight:600;width:max-content;padding:4px 0;transition:color .15s}
+.techlog summary:hover{color:var(--ink)}
+#log{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12.5px;line-height:1.6;white-space:pre-wrap;background:var(--ink);color:#D6D8DD;border-radius:var(--r);padding:12px 14px;max-height:220px;overflow:auto;margin:8px 0 0}
+@keyframes stripes{to{background-position:28px 0}}
+@keyframes pulse{50%{opacity:.35;transform:scale(.8)}}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.burst path{stroke-dashoffset:0}.hero::before{display:none}}
+
+@media (max-width:760px){.row{grid-template-columns:1fr 1fr}.row>div:first-child{grid-column:1/-1}}
+@media (max-width:600px){
+  .hero{padding:22px 0 16px}
+  .hero p{font-size:15.5px}
+  .studio>section{padding:16px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr}
+  .tabs button{white-space:normal;line-height:1.25;text-align:left;justify-content:flex-start}
+  .row{grid-template-columns:1fr;gap:14px}
+  .prog-title{font-size:18px}.prog-pct{font-size:26px}
+  .done-box,.err-box{flex-direction:column}
+  .media{gap:16px}
+  .media>div{width:100%}
+  video,.poster img{width:100%;max-width:340px}
+}
 </style>
 </head>
 <body>
-<header><div><div style="font-size:22px;font-weight:800">Scam Studio · Enfold<b>AI</b></div><div class="sub">Turn a scam into a warning that travels as fast as the scam.</div></div><a class="navbtn" href="/database.html">Scam Database</a></header>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/" aria-label="Scam Studio by EnfoldAI, home"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v5c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/><path d="M12 8v4.5M12 16h.01"/></svg></span><span>Scam Studio <span class="sep">·</span> Enfold<b>AI</b></span></a>
+  <nav><a class="navbtn" href="/database.html"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span class="hide-sm">Scam </span>Database</a></nav>
+</div></header>
 <main>
-<div class="card">
+<div class="hero enter-1">
+  <span class="eyebrow"><i></i>AI warning studio</span>
+  <h1>Turn a scam into a warning that travels <mark>as fast as the scam.</mark></h1>
+  <p>Paste a scam message, upload a screenshot or voice note, or share a news link. Scam Studio explains the scam and makes a reel, carousel and poster in Indian languages, ready to forward to family.</p>
+  <ul class="specs" aria-label="What you get"><li>Reel · Carousel · Poster</li><li>6 Indian languages</li><li>Personal details removed</li><li>Official advice only</li></ul>
+</div>
+<div class="card studio enter-2">
+  <section aria-labelledby="s1">
+  <div class="sec-h"><span class="n" aria-hidden="true">1</span><strong id="s1">Your scam report</strong><span class="hint">Paste, upload, record or link</span></div>
   <div class="tabs" role="tablist">
-    <button role="tab" data-t="text" aria-selected="true">Paste text / SMS</button>
-    <button role="tab" data-t="image" aria-selected="false">Screenshot</button>
-    <button role="tab" data-t="audio" aria-selected="false">Call recording / voice note</button>
-    <button role="tab" data-t="url" aria-selected="false">News / advisory link</button>
+    <button role="tab" data-t="text" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Paste text / SMS</span></button>
+    <button role="tab" data-t="image" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg><span>Screenshot</span></button>
+    <button role="tab" data-t="audio" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg><span>Call recording / voice note</span></button>
+    <button role="tab" data-t="url" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>News / advisory link</span></button>
   </div>
   <div data-p="text"><textarea id="text" placeholder="Paste a scam SMS/WhatsApp message, a fake job offer, or a victim's story..."></textarea></div>
   <div data-p="image" hidden><input type="file" id="image" accept="image/*"><p class="hint">SMS/WhatsApp screenshot, fake website, QR code or offer poster. The image is only read, never reused in outputs.</p></div>
   <div data-p="audio" hidden>
     <input type="file" id="audio" accept="audio/*,video/webm,video/mp4">
     <p class="hint">or record a voice note describing what happened:</p>
-    <button class="rec" id="recBtn" type="button">● Record voice note</button> <span id="recState" class="hint"></span>
+    <div class="recrow"><button class="rec" id="recBtn" type="button">● Record voice note</button><span id="recState" class="hint"></span></div>
     <p class="hint">Spoken language: <select id="spoken" style="width:auto"><option value="hi">हिन्दी / Hinglish</option><option value="en">English</option><option value="ta">தமிழ்</option><option value="bn">বাংলা</option><option value="te">తెలుగు</option><option value="mr">मराठी</option></select> · transcribed locally with open-source Whisper.</p>
   </div>
   <div data-p="url" hidden><input type="url" id="url" placeholder="https://... (news article, RBI / police advisory)"></div>
 
+  </section>
+  <section aria-labelledby="s2">
+  <div class="sec-h"><span class="n" aria-hidden="true">2</span><strong id="s2">Output</strong><span class="hint">Languages, audience and formats</span></div>
   <div class="row">
     <div><h3>Languages</h3><div id="langs"></div></div>
     <div><h3>Audience</h3><select id="aud">
@@ -79,12 +204,33 @@ video{width:270px;max-width:100%;border-radius:12px;background:#000}
       <label class="chk"><input type="checkbox" name="fmt" value="carousel" checked>Carousel</label>
       <label class="chk"><input type="checkbox" name="fmt" value="poster" checked>Poster</label></div>
   </div>
-  <button class="go" id="go">Make warning content</button>
-  <p class="safe">Personal details (names, numbers, UPI IDs, accounts) are removed automatically, links are disabled, and advice comes only from 1930, cybercrime.gov.in and Chakshu (sancharsaathi.gov.in).</p>
+  <button class="go" id="go"><span>Make warning content</span><svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  <p class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v5c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Personal details (names, numbers, UPI IDs, accounts) are removed automatically, links are disabled, and advice comes only from 1930, cybercrime.gov.in and Chakshu (sancharsaathi.gov.in).</span></p>
+  </section>
 </div>
-<pre id="log"></pre>
+<section class="card prog" id="progress" hidden aria-labelledby="pTitle">
+  <div class="prog-head">
+    <div><div class="prog-title" id="pTitle">Making your warning content</div><div class="prog-sub" id="pSub" aria-live="polite"></div></div>
+    <div class="prog-pct" id="pPct">0%</div>
+  </div>
+  <div class="bar" id="pBar" role="progressbar" aria-label="Generation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill" id="pFill"></div></div>
+  <div class="prog-meta"><span id="pStage">Progress is measured by completed stages and rendered reel frames.</span><span id="pTime"></span></div>
+  <div class="live" id="pLive" hidden><span class="dot"></span><span id="pLiveText"></span></div>
+  <ol class="steps" id="pGeneral"></ol>
+  <div class="langs" id="pLangs"></div>
+  <div class="done-box" id="pDone" hidden>
+    <svg class="burst" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10"/><path d="M13 23l6 6 12-13"/></svg>
+    <div><h3>Generation complete</h3><p id="pDoneText"></p><button type="button" class="pbtn" id="pView">View your content</button></div>
+  </div>
+  <div class="err-box" id="pErr" hidden role="alert">
+    <div class="xmark" aria-hidden="true">×</div>
+    <div><h3 id="pErrTitle">Generation stopped</h3><p id="pErrText"></p><button type="button" class="pbtn" id="pRetry">Try again</button><button type="button" class="pbtn ghost" id="pEdit">Edit your input</button></div>
+  </div>
+  <details class="techlog"><summary>Technical log</summary><pre id="log"></pre></details>
+</section>
 <div id="out"></div>
 </main>
+<footer class="foot"><span>Scam Studio · Enfold<b>AI</b></span><span>Lost money to a scam? Call <b>1930</b> or report at <b>cybercrime.gov.in</b></span></footer>
 <dialog class="error-dialog" id="error-dialog" role="alertdialog" aria-labelledby="error-title" aria-describedby="error-message">
   <h2 id="error-title"></h2>
   <p id="error-message"></p>
@@ -97,7 +243,9 @@ document.querySelectorAll("[role=tab]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[role=tab]").forEach(x => x.setAttribute("aria-selected", x === b));
   document.querySelectorAll("[data-p]").forEach(p => p.hidden = p.dataset.p !== tab);
 });
+const LANG_NAMES = {};
 requestJson("/api/options").then(o => {
+  o.langs.forEach(l => LANG_NAMES[l.code] = l.name);
   document.getElementById("langs").innerHTML = o.langs.map(l =>
     `<label class="chk"><input type="checkbox" name="lang" value="${l.code}" ${["hi","en"].includes(l.code) ? "checked" : ""}>${l.native}</label>`).join("");
 }).catch(error => showError(error.message, "Couldn't load output options"));
@@ -123,7 +271,6 @@ const errorDialog = $("#error-dialog");
 errorDialog.addEventListener("close", () => $("#go").focus());
 
 function showError(message, title = "Couldn't create a warning") {
-  $("#log").style.display = "none";
   $("#error-title").textContent = title;
   $("#error-message").textContent = message;
   if (!errorDialog.open) errorDialog.showModal();
@@ -157,29 +304,180 @@ $("#go").onclick = async () => {
   fd.append("langs", langs);
   fd.append("formats", formats);
   fd.append("audience", $("#aud").value);
-  $("#go").disabled = true; $("#out").innerHTML = ""; $("#log").style.display = "block"; $("#log").textContent = "Starting...";
+  lastFd = fd;
+  await generate(fd);
+};
+
+// ---------- Generation progress ----------
+let lastFd = null;
+const ICON_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const ICON_ERR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const ICON_SKIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>';
+const STATUS_WORD = { pending: "waiting", active: "in progress", done: "done", error: "failed", skipped: "skipped" };
+const fmtTime = s => s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
+
+function resetProgress() {
+  const p = $("#progress");
+  p.hidden = false; p.classList.remove("is-done", "is-failed");
+  $("#pTitle").textContent = "Making your warning content";
+  $("#pSub").textContent = "Starting...";
+  $("#pPct").textContent = "0%"; $("#pFill").style.width = "0%"; $("#pBar").setAttribute("aria-valuenow", "0");
+  $("#pTime").textContent = ""; $("#pLive").hidden = true;
+  $("#pGeneral").innerHTML = ""; $("#pLangs").innerHTML = "";
+  $("#pDone").hidden = true; $("#pErr").hidden = true; $("#log").textContent = "";
+  p.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// Update a step <li> in place so CSS transitions run, only re-creating when it first appears.
+function renderStep(list, s) {
+  let li = list.querySelector(`[data-id="${CSS.escape(s.id)}"]`);
+  if (!li) {
+    li = document.createElement("li");
+    li.dataset.id = s.id; li.className = "step enter";
+    li.innerHTML = '<span class="mark"></span><span><span class="lbl"></span><span class="det"></span><span class="mini" hidden><i></i></span></span>';
+    list.appendChild(li); // syncList moves it into server order (the Scam Database stage can appear mid-list)
+  }
+  if (li.dataset.st !== s.status) {
+    li.dataset.st = s.status;
+    li.className = "step s-" + s.status + (li.classList.contains("enter") ? " enter" : "");
+    li.querySelector(".mark").innerHTML = s.status === "done" ? ICON_OK : s.status === "error" ? ICON_ERR : s.status === "skipped" ? ICON_SKIP : "";
+    li.setAttribute("aria-label", `${s.label}: ${STATUS_WORD[s.status]}`);
+    if (s.status === "active") li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+  }
+  li.querySelector(".lbl").textContent = s.label;
+  li.querySelector(".det").textContent = s.detail || "";
+  return li;
+}
+
+function syncList(list, stages) {
+  stages.forEach((s, i) => {
+    const li = renderStep(list, s);
+    if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null);
+  });
+}
+
+function renderProgress(job) {
+  const pr = job.progress;
+  if (!pr) return;
+  const pct = pr.percent;
+  $("#pPct").textContent = pct + "%";
+  $("#pFill").style.width = pct + "%";
+  $("#pBar").setAttribute("aria-valuenow", String(pct));
+  const end = pr.endedAt || Date.now();
+  $("#pTime").textContent = "Elapsed " + fmtTime(Math.max(0, Math.round((end - pr.startedAt) / 1000)));
+
+  syncList($("#pGeneral"), pr.stages.filter(s => s.group === "general"));
+
+  const groups = [...new Set(pr.stages.filter(s => s.group !== "general").map(s => s.group))];
+  for (const g of groups) {
+    let card = $("#pLangs").querySelector(`[data-lang="${CSS.escape(g)}"]`);
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "lcard"; card.dataset.lang = g;
+      card.innerHTML = `<h4><span>${esc(LANG_NAMES[g] || g)}</span><span class="pill"></span></h4><ol class="steps"></ol>`;
+      $("#pLangs").appendChild(card);
+    }
+    const stages = pr.stages.filter(s => s.group === g);
+    syncList(card.querySelector(".steps"), stages);
+    const isErr = stages.some(s => s.status === "error");
+    const allDone = stages.every(s => s.status === "done" || s.status === "skipped");
+    const isOn = stages.some(s => s.status === "active");
+    const doneCount = stages.filter(s => s.status === "done" && !s.id.endsWith(":done")).length;
+    const work = stages.filter(s => !s.id.endsWith(":done")).length;
+    card.className = "lcard" + (isErr ? " bad" : allDone ? " ok" : isOn ? " on" : "");
+    card.querySelector(".pill").textContent = isErr ? "Failed" : allDone ? "Ready" : isOn ? `${doneCount} / ${work} done` : "Waiting";
+    // Mini frame bar on the reel step, from real frame counts
+    const reelLi = card.querySelector(`[data-id="${CSS.escape(g + ":reel")}"]`);
+    if (reelLi) {
+      const mini = reelLi.querySelector(".mini");
+      const live = pr.live && pr.live.lang === g ? pr.live : null;
+      mini.hidden = !live;
+      if (live) mini.firstElementChild.style.width = (live.framesTotal ? (100 * live.framesDone / live.framesTotal) : 0) + "%";
+      if (live) reelLi.querySelector(".det").textContent = `${live.framesDone} / ${live.framesTotal} frames · ${live.reelSeconds}s reel`;
+    }
+  }
+
+  // Live line: the real frame counter while a reel renders, otherwise the active stage name.
+  const active = pr.stages.filter(s => s.status === "active");
+  if (pr.live) {
+    $("#pLive").hidden = false;
+    $("#pLiveText").innerHTML = `Rendering ${esc(pr.live.language)} reel — <b>${pr.live.framesDone} / ${pr.live.framesTotal}</b> frames`;
+  } else {
+    $("#pLive").hidden = true;
+  }
+  const cur = active[0];
+  $("#pSub").textContent = cur ? (cur.group === "general" ? cur.label : `${LANG_NAMES[cur.group] || cur.group}: ${cur.label}`) + "..." : "";
+  const doneN = pr.stages.filter(s => s.status === "done" || s.status === "skipped").length;
+  $("#pStage").textContent = `${doneN} of ${pr.stages.length} steps complete`;
+  $("#log").textContent = (job.log || []).join("\n");
+}
+
+function showDone(job) {
+  const p = $("#progress");
+  p.classList.add("is-done");
+  $("#pTitle").textContent = "Your warning content is ready";
+  $("#pSub").textContent = "";
+  const n = Object.keys(job.manifest?.outputs || {}).length;
+  const secs = job.manifest?.totalSeconds;
+  $("#pDoneText").textContent = `Made content in ${n} language${n === 1 ? "" : "s"}${secs != null ? ` in ${fmtTime(secs)}` : ""}.`;
+  $("#pDone").hidden = false;
+  $("#pView").focus({ preventScroll: true });
+}
+
+function showFailed(job, message, title) {
+  const p = $("#progress");
+  p.classList.add("is-failed");
+  $("#pTitle").textContent = "Generation stopped";
+  $("#pSub").textContent = "";
+  $("#pLive").hidden = true;
+  // Lost contact mid-run: the last snapshot has no failed stage, so mark the running one(s) here.
+  if (job?.progress && !job.progress.stages.some(s => s.status === "error")) {
+    job.progress.stages.forEach(s => { if (s.status === "active") s.status = "error"; });
+    job.progress.live = null;
+    renderProgress(job);
+  }
+  const failed = job?.progress?.stages.find(s => s.status === "error");
+  const where = failed ? (failed.group === "general" ? failed.label : `${LANG_NAMES[failed.group] || failed.group}: ${failed.label}`) : null;
+  // Input problems: retrying the same input gives the same answer, so suggest editing instead.
+  const inputProblem = !!job?.errorCode;
+  $("#pErrTitle").textContent = title || (where ? `Stopped at “${where}”` : "Couldn't create a warning");
+  $("#pErrText").textContent = message;
+  $("#pRetry").hidden = inputProblem || !lastFd;
+  $("#pErr").hidden = false;
+  (inputProblem ? $("#pEdit") : $("#pRetry")).focus({ preventScroll: true });
+}
+
+async function generate(fd) {
+  $("#go").disabled = true; $("#out").innerHTML = "";
+  resetProgress();
+  let job = null;
   try {
     const { id } = await requestJson("/api/generate", { method: "POST", body: fd });
     while (true) {
-      const job = await requestJson("/api/jobs/" + id);
+      job = await requestJson("/api/jobs/" + id);
+      renderProgress(job);
       if (job.status === "error") {
         const title = { unrelated: "No clear scam pattern", official_caller_id: "Official helpline number" }[job.errorCode];
-        showError(job.error || "Try again in a moment.", title);
+        showFailed(job, job.error || "Try again in a moment.", title);
         return;
       }
-      $("#log").textContent = job.log.join("\n"); $("#log").scrollTop = 1e9;
       if (job.status === "done") {
+        showDone(job);
         show(job);
         return;
       }
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      await new Promise(resolve => setTimeout(resolve, 1000));
     }
   } catch (error) {
-    showError(error.message);
+    showFailed(job, error.message);
   } finally {
     $("#go").disabled = false;
   }
-};
+}
+
+$("#pRetry").onclick = () => { if (lastFd) generate(lastFd); };
+$("#pEdit").onclick = () => { $("#progress").hidden = true; document.querySelector('[role=tab][aria-selected=true]')?.focus(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+$("#pView").onclick = () => { $("#out").scrollIntoView({ behavior: "smooth", block: "start" }); };
 
 async function shareFile(url, name, text) {
   try {
