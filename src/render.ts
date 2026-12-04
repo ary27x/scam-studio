@@ -97,10 +97,10 @@ h1{font-size:112rem;line-height:1.22;font-weight:800}
   const body = `<div class="page">
 <div class="bar">${icon("alert")} <span>${esc(L.alert)}</span><span class="brand brandmark">Enfold<b>AI</b></span></div>
 <div class="main fit">
-  <div><span class="pill">${esc(a.scamType)}</span></div>
+  <div><span class="pill">${esc(c.scamType || a.scamType)}</span></div>
   <h1>${esc(c.poster.headline)}</h1>
   <div class="sub">${esc(c.poster.subhead)}</div>
-  ${a.messageSnippet && a.inputKind === "scam_itself" ? `<div class="bubble">${icon("message")}<span>“${esc(a.messageSnippet)}”</span></div>` : ""}
+  ${(c.snippet || a.messageSnippet) && a.inputKind === "scam_itself" ? `<div class="bubble">${icon("message")}<span>“${esc(c.snippet || a.messageSnippet || "")}”</span></div>` : ""}
   <div class="signs"><h2>${esc(L.signs)}</h2>
   ${c.poster.signs.map((s, i) => `<div class="sign">${icon(a.warningSigns[i]?.icon ?? "alert")}<span>${esc(s)}</span></div>`).join("")}
   </div>
@@ -118,7 +118,7 @@ h1{font-size:112rem;line-height:1.22;font-weight:800}
 
 interface Slide { kind: "hook" | "snippet" | "content" | "help"; title?: string; body?: string; icon?: string }
 
-function slideHtml(s: Slide, idx: number, total: number, a: Analysis, lang: LangCode): string {
+function slideHtml(s: Slide, idx: number, total: number, a: Analysis, lang: LangCode, c: Content): string {
   const L = LANGS[lang].labels;
   const dark = s.kind === "snippet" || s.kind === "help" || (s.kind === "content" && idx % 2 === 0);
   const css = `
@@ -138,7 +138,7 @@ body{background:${dark ? "var(--ink)" : "var(--y)"};color:${dark ? "#fff" : "var
 .swipe{display:flex;align-items:center;gap:14rem}`;
   let main = "";
   if (s.kind === "hook") {
-    main = `<div><span class="pill">${esc(a.scamType)}</span></div><div class="big">${esc(s.title!)}</div>`;
+    main = `<div><span class="pill">${esc(c.scamType || a.scamType)}</span></div><div class="big">${esc(s.title!)}</div>`;
   } else if (s.kind === "snippet") {
     main = `<div class="t" style="color:var(--y)">${esc(L.looksLike)}</div><div class="bubble">${icon("message")}<span>“${esc(s.body!)}”</span></div>`;
   } else if (s.kind === "content") {
@@ -159,7 +159,8 @@ ${s.kind === "hook" ? `<div class="bar">${icon("alert")} <span>${esc(L.alert)}</
 
 export function buildSlides(c: Content, a: Analysis, lang: LangCode): Slide[] {
   const slides: Slide[] = [{ kind: "hook", title: c.reel.hook || c.poster.headline }];
-  if (a.messageSnippet && a.inputKind === "scam_itself" && a.messageSnippet.split(/\s+/).length <= 8) slides.push({ kind: "snippet", body: a.messageSnippet });
+  const snip = c.snippet || a.messageSnippet;
+  if (snip && a.inputKind === "scam_itself" && snip.split(/\s+/).length <= 9) slides.push({ kind: "snippet", body: snip });
   for (const s of c.carousel) if (slides.length < 7) slides.push({ kind: "content", ...s });
   slides.push({ kind: "help" });
   return slides;
@@ -168,7 +169,7 @@ export function buildSlides(c: Content, a: Analysis, lang: LangCode): Slide[] {
 // ---------- reel ----------
 export interface Scene { kind: "hook" | "content" | "end"; title: string; say: string; icon?: string; start: number; dur: number; audio: string }
 
-function reelHtml(scenes: Scene[], a: Analysis, lang: LangCode): string {
+function reelHtml(scenes: Scene[], a: Analysis, lang: LangCode, scamType: string): string {
   const L = LANGS[lang].labels;
   const css = `
 body{background:var(--ink)}
@@ -194,7 +195,7 @@ body{background:var(--ink)}
 .wm b{color:var(--y)}`;
   const capHtml = (say: string) => `<div class="cap">${say.split(/\s+/).map((w) => `<span class="w">${esc(w)}</span>`).join(" ")}</div>`;
   const sceneHtml = scenes.map((s, i) => {
-    if (s.kind === "hook") return `<div class="scene s-hook" id="s${i}"><div class="bar">${icon("alert")} <span>${esc(L.alert)}</span></div><div class="mid"><div class="pill">${esc(a.scamType)}</div><div class="hook anim">${esc(s.title)}</div></div>${capHtml(s.say)}</div>`;
+    if (s.kind === "hook") return `<div class="scene s-hook" id="s${i}"><div class="bar">${icon("alert")} <span>${esc(L.alert)}</span></div><div class="mid"><div class="pill">${esc(scamType)}</div><div class="hook anim">${esc(s.title)}</div></div>${capHtml(s.say)}</div>`;
     if (s.kind === "content") return `<div class="scene s-content" id="s${i}"><div class="mid"><div class="hero anim">${icon(s.icon)}</div><div class="ttl anim">${esc(s.title)}</div></div>${capHtml(s.say)}</div>`;
     return `<div class="scene s-end" id="s${i}"><div class="mid"><div class="line">${esc(L.callNow)}</div><div class="n1930 anim">${icon("phone")}<span class="n">${OFFICIAL.helpline}</span></div><div class="line">${OFFICIAL.portal}<br>Chakshu · ${OFFICIAL.chakshu}</div><div class="line">${esc(L.share)}</div><div class="hook" style="font-size:90rem">${BRAND}</div></div>${capHtml(s.say)}</div>`;
   }).join("");
@@ -283,7 +284,7 @@ export async function renderCarousel(c: Content, a: Analysis, lang: LangCode, di
   const files: string[] = [];
   for (let i = 0; i < slides.length; i++) {
     const out = path.join(cdir, `slide-${i + 1}.png`);
-    await shoot(slideHtml(slides[i], i, slides.length, a, lang), path.join(work, `slide-${i + 1}.html`), 1080, 1350, { png: out });
+    await shoot(slideHtml(slides[i], i, slides.length, a, lang, c), path.join(work, `slide-${i + 1}.html`), 1080, 1350, { png: out });
     files.push(out);
   }
   return files;
@@ -313,7 +314,7 @@ export async function renderReel(c: Content, a: Analysis, lang: LangCode, dir: s
   const total = t;
 
   const htmlPath = path.join(work, "reel.html");
-  await writeFile(htmlPath, reelHtml(scenes, a, lang), "utf8");
+  await writeFile(htmlPath, reelHtml(scenes, a, lang, c.scamType || a.scamType), "utf8");
   const ctx = await (await getBrowser()).newContext({ viewport: { width: 1080, height: 1920 } });
   const page = await ctx.newPage();
   await page.goto(pathToFileURL(htmlPath).href);

@@ -3,7 +3,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
-import { MODEL, GEMINI_MODEL, LANGS, AUDIENCES, ICON_KEYS, OFFICIAL, type LangCode, type Audience } from "./config.js";
+import { MODEL, GEMINI_MODELS, LANGS, AUDIENCES, ICON_KEYS, OFFICIAL, type LangCode, type Audience } from "./config.js";
 
 export const PROVIDER = process.env.GEMINI_API_KEY ? "gemini" : "claude";
 
@@ -50,6 +50,8 @@ export const AnalysisSchema = z.object({
 export type Analysis = z.infer<typeof AnalysisSchema>;
 
 export const ContentSchema = z.object({
+  scamType: z.string().describe("Short scam name in the target language, max 4 words"),
+  snippet: z.string().nullable().describe("The analysis messageSnippet translated into the target language, max 8 words; null if the analysis snippet is null"),
   poster: z.object({
     headline: z.string().describe("max 6 words, the hook"),
     subhead: z.string().describe("max 10 words: what the scam is"),
@@ -73,7 +75,7 @@ export const ContentSchema = z.object({
     poster: z.string(),
     carousel: z.string(),
   }).describe("Accessible image descriptions in the target language"),
-  shareText: z.string().describe("WhatsApp forward message, max 35 words, ends with: call 1930. No other links or numbers."),
+  shareText: z.string().describe("WhatsApp forward message in the target language, max 35 words, ending with the advice to call 1930 written in the target language. No other links or numbers."),
 });
 export type Content = z.infer<typeof ContentSchema>;
 
@@ -116,20 +118,26 @@ async function callGemini<T>(schema: z.ZodType<T>, system: string, content: Anth
     b.type === "image" ? { inlineData: { mimeType: b.source.media_type, data: b.source.data } } : { text: b.text },
   );
   let lastErr = "";
-  for (let attempt = 0; attempt < 4; attempt++) {
+  let mi = 0;
+  for (let attempt = 0; attempt < 6; attempt++) {
     const p = lastErr ? [...parts, { text: `Your previous answer failed validation: ${lastErr}. Answer again with corrected values.` }] : parts;
     let raw = "";
     try {
       const res = await gemini().models.generateContent({
-        model: GEMINI_MODEL,
+        model: GEMINI_MODELS[mi],
         contents: [{ role: "user", parts: p }],
         config: { systemInstruction: system, responseMimeType: "application/json", responseJsonSchema, temperature: 0.6 },
       });
       raw = res.text ?? "";
     } catch (e: any) {
       const msg = String(e?.message || e);
+      // Model missing for this key, or quota hit: move to the next model in the list.
+      if (/404|NOT_FOUND|429|RESOURCE_EXHAUSTED/i.test(msg) && mi < GEMINI_MODELS.length - 1) {
+        mi++;
+        continue;
+      }
       // Free tier: back off on rate limits / overload, then retry.
-      if (/429|RESOURCE_EXHAUSTED|503|UNAVAILABLE|overloaded/i.test(msg) && attempt < 3) {
+      if (/429|RESOURCE_EXHAUSTED|503|UNAVAILABLE|overloaded/i.test(msg) && attempt < 5) {
         await new Promise((r) => setTimeout(r, 4000 * (attempt + 1)));
         continue;
       }

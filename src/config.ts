@@ -2,7 +2,8 @@
 
 export const BRAND = "EnfoldAI";
 export const MODEL = process.env.CLAUDE_MODEL || "claude-sonnet-5-5";
-export const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+// First model is tried first; later ones are fallbacks if a model is unavailable or rate-limited on the free tier.
+export const GEMINI_MODELS = (process.env.GEMINI_MODEL || "gemini-3.5-flash,gemini-3.5-flash-lite").split(",").map((s) => s.trim());
 
 export type LangCode = "en" | "hi" | "ta" | "bn" | "te" | "mr";
 
