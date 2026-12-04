@@ -9,6 +9,7 @@ import { InputAssessmentError, run, type Format } from "./pipeline.js";
 import { LANGS, AUDIENCES, type LangCode, type Audience } from "./config.js";
 import { listIndicators, scamDbEnabled } from "./scamdb.js";
 import { ProgressTracker } from "./progress.js";
+import { assistantReply, parseHistory } from "./assistant.js";
 
 const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
@@ -81,6 +82,25 @@ app.get("/api/scam-db", async (req, res) => {
   } catch (error) {
     console.error(String((error as Error)?.message || error));
     res.status(502).json({ error: "The Scam Database couldn't be loaded. Try again in a moment." });
+  }
+});
+
+// Website assistant (Gemini). The API key stays on the server; the browser only sends the visible conversation.
+const chatHits = new Map<string, number[]>();
+app.post("/api/chat", express.json({ limit: "64kb" }), async (req, res) => {
+  const ip = req.ip || "local", now = Date.now();
+  const hits = (chatHits.get(ip) ?? []).filter((t) => now - t < 60_000);
+  if (hits.length >= 15) return res.status(429).json({ error: "You're sending messages quickly. Wait a few seconds and try again." });
+  hits.push(now); chatHits.set(ip, hits);
+  if (chatHits.size > 5000) chatHits.clear();
+  if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: "The assistant isn't set up on this server yet." });
+  const turns = parseHistory(req.body);
+  if (!turns) return res.status(400).json({ error: "Type a question and try again." });
+  try {
+    res.json({ reply: await assistantReply(turns) });
+  } catch (error) {
+    console.error(`Assistant: ${String((error as Error)?.message || error).slice(0, 300)}`);
+    res.status(502).json({ error: "The assistant couldn't answer right now. Try again in a moment." });
   }
 });
 
