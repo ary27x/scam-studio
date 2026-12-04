@@ -51,9 +51,16 @@ Every output carries the **EnfoldAI** name. Nothing is edited by hand.
 - Small files that load on a cheap phone
 - Use the WhatsApp and Instagram icons or the three-dot button for more sharing options on each reel, poster and carousel. The platform panels offer posting instructions, media downloads and caption copying. The device share menu hands off the files to an available app.
 
+## In the web Studio
+
+- **Live progress**: a progress panel replaces the plain log. The percentage comes from real pipeline stages and rendered reel frames (it only shows 100% when the job has finished), with a stage timeline, one card per language, a live "Rendering Hindi reel — 312 / 623 frames" line, a completion state, and a clear failed stage with **Try again** on errors.
+- **Sharing**: WhatsApp, Instagram and "more options" icons under every reel, poster and carousel open a share panel (device share menu with the real files, media downloads, caption to copy).
+- **Cybercrime report draft**: after generation, **Prepare a cybercrime report** pre-fills a draft (contact channel, caller ID, time, money lost, what happened) to copy and submit yourself; it points to 1930 when money was lost, Chakshu for suspicious calls/SMS/WhatsApp, otherwise cybercrime.gov.in. Nothing is sent anywhere by the Studio.
+- **Scam Studio Assistant**: a floating chat button on every page. Answers come from Gemini through `POST /api/chat` on the server (the key never reaches the browser). Its instructions (`src/assistant.ts`) describe only the features that actually exist. The conversation is kept while minimized and starts fresh on every page load.
+
 ## How to run
 
-Requirements: Node.js 20+ and a **free Google Gemini API key** (aistudio.google.com/apikey). An Anthropic Claude key works as an alternative.
+Requirements: **Node.js 26+ with npm 11+** (npm 11 reads the `allowScripts` list in `package.json`; older npm would run a dependency's pnpm-only install script and fail) and a **free Google Gemini API key** (aistudio.google.com/apikey). An Anthropic Claude key works as an alternative.
 
 ```bash
 npm install
@@ -81,6 +88,28 @@ npm run generate -- https://example.com/news-article --lang en,bn
 Options: `--lang en,hi,ta,bn,te,mr` · `--audience general|elderly|youth|shopkeepers` · `--formats reel,carousel,poster` · `--spoken hi` (language of audio input) · `--out dir`
 
 The first audio input downloads the Whisper model (~250 MB) into `.cache/models`.
+
+## Development, tests and CI/CD
+
+```bash
+npm run verify        # everything CI runs: lint/format, types, frontend check, all tests
+npm run lint          # Biome lint          · npm run format   # Biome format (TS/JS)
+npm run typecheck     # tsc --noEmit (src + test)
+npm run check:frontend   # inline scripts parse, every local asset referenced by the pages exists
+npm test              # unit + integration
+npm run test:render   # poster + carousel rendered from sample content in Chromium (no AI, no network)
+npm run test:e2e      # browser tests of the real pages (Chromium)
+```
+
+Tests use Node's built-in test runner via `tsx` and need **no API keys**: integration and browser tests start the real server with keys unset (or a deliberately invalid Gemini key), and the finished-results view is replayed from a committed sample. Full AI generation is not part of CI because it needs a Gemini key and the online voice service.
+
+**GitHub Actions** (`.github/workflows/ci-cd.yml`) runs on every push and on pull requests to `main`:
+1. `checks`: `npm ci`, Biome, type check, frontend validation, unit and integration tests.
+2. `browser`: installs Chromium, runs rendering and end-to-end tests.
+3. `image`: builds the production Docker image (`Dockerfile`) and smoke-tests it (server starts, pages and API answer, Chromium and ffmpeg work inside the image). On `main` only, the tested image is pushed to GitHub Container Registry as `ghcr.io/<owner>/scam-studio:<commit>` and `:latest`.
+4. `deploy` (`main` only, `production` environment): calls the `DEPLOY_HOOK_URL` secret if it is set. Any failed step before it stops the deploy.
+
+**Deploying**: no hosting provider is configured yet. To deploy automatically, run the image on a host that can run Docker containers with ~2 GB RAM (Chromium + video rendering), set its environment variables there (`GEMINI_API_KEY`, optional `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SCAM_DB_MIN_REPORTS`, `PORT`), point it at `ghcr.io/<owner>/scam-studio:latest`, and add the host's deploy-hook URL as the repository secret `DEPLOY_HOOK_URL` (Settings → Secrets and variables → Actions). Generated files are written to `output/` and jobs are kept in memory, so use one instance and mount a volume at `/app/output` if outputs should survive restarts.
 
 ## Samples
 
@@ -116,6 +145,10 @@ src/render.ts    poster, carousel, reel (HTML → Chromium → PNG/PDF/MP4)
 src/pipeline.ts  end-to-end orchestration + manifest
 src/cli.ts       command line
 src/server.ts    web API + static UI (public/index.html, public/database.html)
+src/progress.ts  generation progress tracker (stages, percent, live reel frames) for the Studio UI
+src/assistant.ts website assistant: Gemini system instruction + chat history validation
+public/theme.css shared design system · public/assistant.{js,css} chat widget · public/report-draft.js report draft dialog
+test/            unit, integration, rendering and browser tests · scripts/check-frontend.mjs
 src/indicators.ts  Scam Database: extract + normalize phone/domain/email/UPI/social identifiers
 src/scamdb.ts      Scam Database: Supabase writes (atomic RPC) and search/filter/sort reads
 supabase/migrations/001_scam_entities.sql  table, indexes, RLS, record_scam_entities()

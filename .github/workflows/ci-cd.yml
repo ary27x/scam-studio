@@ -1,0 +1,130 @@
+name: CI/CD
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  NODE_VERSION: "26"
+
+jobs:
+  checks:
+    name: Lint, types, frontend, unit + integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Lint and format check (Biome)
+        run: npx biome ci --reporter=github .
+      - name: Type check
+        run: npm run typecheck
+      - name: Frontend validation
+        run: npm run check:frontend
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Integration tests (real server, no external keys)
+        run: npm run test:integration
+
+  browser:
+    name: Rendering + browser end-to-end tests
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Rendering tests (poster + carousel from sample content)
+        run: npm run test:render
+      - name: Browser end-to-end tests
+        run: npm run test:e2e
+
+  image:
+    name: Build production image
+    needs: [checks, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Image name
+        id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: |
+            ${{ steps.name.outputs.image }}:${{ github.sha }}
+            ${{ steps.name.outputs.image }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke-test the image
+        run: |
+          docker run -d --name app -p 3000:3000 "${{ steps.name.outputs.image }}:${{ github.sha }}"
+          ok=""
+          for i in $(seq 1 45); do
+            if curl -fsS http://localhost:3000/api/options >/dev/null 2>&1; then ok=1; break; fi
+            sleep 2
+          done
+          docker logs app
+          test -n "$ok"
+          curl -fsS http://localhost:3000/api/options | grep -q '"reporting"'
+          curl -fsS http://localhost:3000/ | grep -q 'assistant.js'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/scam-db)" = "503"
+          docker exec app node -e "require('ffmpeg-static') && require('playwright').chromium.launch().then(b=>b.close())"
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish image (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker push --all-tags "${{ steps.name.outputs.image }}"
+
+  deploy:
+    name: Deploy
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - name: Trigger hosting deploy hook (optional)
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::notice::No DEPLOY_HOOK_URL secret configured. The image ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA} was published; add a hosting deploy hook to deploy it automatically (see README)."
+            exit 0
+          fi
+          curl -fsS -X POST "$DEPLOY_HOOK_URL" >/dev/null
+          echo "Deploy hook triggered for ${GITHUB_SHA}."
