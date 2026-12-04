@@ -28,7 +28,10 @@ main{max-width:1040px;margin:0 auto;padding:8px 20px 32px}
 .brand .logo svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .brand b{color:var(--y)}
 .brand .sep{color:#ffffff59;font-weight:400;margin:0 2px}
-.top nav{margin-left:auto;display:flex;gap:8px}
+/* The brand gives way (ellipsis) before the header can overflow on narrow screens or wide fallback fonts. */
+.brand{min-width:0}
+.brand>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.top nav{margin-left:auto;display:flex;gap:8px;flex:none}
 
 /* ---------- Buttons ---------- */
 .btn,.go,.pbtn,.rec,.navbtn,.btns a,.btns button,.error-dialog form button,.state button,.more{
@@ -109,8 +112,9 @@ h3{margin:0 0 10px;font-size:12px;font-weight:700;text-transform:uppercase;lette
 
 @media (max-width:600px){
   main{padding:4px 14px 24px}
-  .top .wrap{padding:10px 14px;gap:10px}
-  .brand{font-size:15px;white-space:nowrap}
+  .top .wrap{padding:10px 14px;gap:8px}
+  .brand{font-size:15px;white-space:nowrap;gap:8px}
+  .brand .logo{width:28px;height:28px}
   .hide-sm{display:none}
   .navbtn{padding:0 11px}
   .brand .tag{display:none}
