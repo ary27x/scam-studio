@@ -6,7 +6,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { detectKind, type RawInput } from "./ingest.js";
 import { InputAssessmentError, run, type Format } from "./pipeline.js";
-import { LANGS, AUDIENCES, type LangCode, type Audience } from "./config.js";
+import { LANGS, AUDIENCES, OFFICIAL_REPORTING, type LangCode, type Audience } from "./config.js";
 import { listIndicators, scamDbEnabled } from "./scamdb.js";
 import { ProgressTracker } from "./progress.js";
 import { assistantReply, parseHistory } from "./assistant.js";
@@ -26,6 +26,7 @@ app.get("/api/options", (_req, res) => {
   res.json({
     langs: Object.values(LANGS).map((l) => ({ code: l.code, name: l.name, native: l.native })),
     audiences: Object.keys(AUDIENCES),
+    reporting: OFFICIAL_REPORTING,
   });
 });
 

@@ -91,6 +91,11 @@ export const OFFICIAL = {
   chakshu: "sancharsaathi.gov.in",
 };
 export const OFFICIAL_DOMAINS = ["cybercrime.gov.in", "sancharsaathi.gov.in"];
+export const OFFICIAL_REPORTING = {
+  helpline: OFFICIAL.helpline,
+  portal: "https://" + OFFICIAL.portal + "/",
+  chakshu: "https://" + OFFICIAL.chakshu + "/sfc/",
+};
 
 export type Audience = "general" | "elderly" | "youth" | "shopkeepers";
 export const AUDIENCES: Record<Audience, string> = {

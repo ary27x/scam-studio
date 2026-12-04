@@ -31,23 +31,23 @@ main{max-width:1040px;margin:0 auto;padding:8px 20px 32px}
 .top nav{margin-left:auto;display:flex;gap:8px}
 
 /* ---------- Buttons ---------- */
-.btn,.go,.pbtn,.rec,.navbtn,.btns a,.btns button,.error-dialog button,.state button,.more{
+.btn,.go,.pbtn,.rec,.navbtn,.btns a,.btns button,.error-dialog form button,.state button,.more{
   position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;
   font:inherit;font-size:14.5px;font-weight:700;line-height:1;letter-spacing:.005em;text-decoration:none;white-space:nowrap;
   color:var(--ink);background:linear-gradient(#fff,#F8F7F3);border:1px solid var(--line-strong);border-radius:var(--r);
   box-shadow:var(--sh-btn);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;
   transition:transform .16s var(--ease),box-shadow .16s var(--ease),border-color .16s,background-color .16s,color .16s,filter .16s}
 .btn svg,.go svg,.pbtn svg,.navbtn svg,.btns svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-:is(.btn,.go,.pbtn,.rec,.navbtn,.btns a,.btns button,.error-dialog button,.state button,.more):hover{border-color:var(--ink);transform:translateY(-1px);box-shadow:0 1px 0 #0E0F120a,0 8px 18px -10px #0E0F1266}
-:is(.btn,.go,.pbtn,.rec,.navbtn,.btns a,.btns button,.error-dialog button,.state button,.more):active{transform:translateY(0) scale(.985);box-shadow:inset 0 1px 3px #0E0F1226;transition-duration:.06s}
-:is(.btn,.go,.pbtn,.rec,.navbtn,.btns a,.btns button,.error-dialog button,.state button,.more):focus-visible{outline:2px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 5px var(--y-ring)}
+:is(.btn,.go,.pbtn,.rec,.navbtn,.btns a,.btns button,.error-dialog form button,.state button,.more):hover{border-color:var(--ink);transform:translateY(-1px);box-shadow:0 1px 0 #0E0F120a,0 8px 18px -10px #0E0F1266}
+:is(.btn,.go,.pbtn,.rec,.navbtn,.btns a,.btns button,.error-dialog form button,.state button,.more):active{transform:translateY(0) scale(.985);box-shadow:inset 0 1px 3px #0E0F1226;transition-duration:.06s}
+:is(.btn,.go,.pbtn,.rec,.navbtn,.btns a,.btns button,.error-dialog form button,.state button,.more):focus-visible{outline:2px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 5px var(--y-ring)}
 :is(.btn,.go,.pbtn,.rec,.btns button,.more):disabled{opacity:.6;cursor:not-allowed;transform:none;box-shadow:none}
 
 /* Primary: brand yellow, embossed */
-.btn-primary,.go,.pbtn,.error-dialog button,.state button,.more{
+.btn-primary,.btns .btn-primary,.go,.pbtn,.error-dialog form button,.state button,.more{
   background:linear-gradient(180deg,var(--y-hi) 0%,var(--y) 55%,var(--y-lo) 100%);border-color:var(--y-edge);
   box-shadow:inset 0 1px 0 #ffffffb3,0 1px 0 #A5870033,0 6px 16px -10px #B89200}
-:is(.btn-primary,.go,.pbtn,.error-dialog button,.state button,.more):hover{border-color:#9C7F00;filter:saturate(1.08) brightness(1.02);box-shadow:inset 0 1px 0 #ffffffb3,0 1px 0 #A5870033,0 12px 24px -12px #A58700}
+:is(.btn-primary,.go,.pbtn,.error-dialog form button,.state button,.more):hover{border-color:#9C7F00;filter:saturate(1.08) brightness(1.02);box-shadow:inset 0 1px 0 #ffffffb3,0 1px 0 #A5870033,0 12px 24px -12px #A58700}
 /* Secondary: quiet outline */
 .pbtn.ghost,.btn-ghost{background:linear-gradient(#fff,#F8F7F3);border-color:var(--line-strong);box-shadow:var(--sh-btn);filter:none}
 /* Share: WhatsApp green */

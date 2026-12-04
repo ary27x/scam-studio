@@ -49,7 +49,7 @@ Every output carries the **EnfoldAI** name. Nothing is edited by hand.
 - Voiceover + captions on every reel; alt text for every poster and carousel (`alt-text.txt`)
 - High contrast, readable in black and white, never relies on red vs green
 - Small files that load on a cheap phone
-- One-tap share (Web Share API with the actual image/video file, falling back to WhatsApp)
+- Use the WhatsApp and Instagram icons or the three-dot button for more sharing options on each reel, poster and carousel. The platform panels offer posting instructions, media downloads and caption copying. The device share menu hands off the files to an available app.
 
 ## How to run
 

@@ -159,6 +159,33 @@ video{width:270px;max-width:100%;background:#000}
   .media>div{width:100%}
   video,.poster img{width:100%;max-width:340px}
 }
+/* ---------- Share & cybercrime report dialogs (feature/social-sharing) ---------- */
+.share-dialog,.report-dialog{border-top:4px solid var(--y)}
+.share-dialog{width:min(560px,calc(100% - 32px))}
+.report-dialog{width:min(620px,calc(100% - 32px))}
+.share-dialog [hidden],.report-dialog [hidden]{display:none!important}
+.share-dialog h3{margin:4px 0 8px}
+.share-dialog .btns{margin:0 0 16px}
+.share-dialog .btns button,.share-dialog .btns a,.report-dialog .btns button,.report-dialog .btns a{min-height:44px}
+.share-dialog .btns button:disabled{opacity:.55;cursor:wait}
+.share-dialog label,.report-dialog label{display:block;font-weight:700;font-size:13.5px;color:#33363d}
+.share-dialog #share-status,.report-dialog #report-status{margin:8px 0 14px;color:var(--mut);min-height:1.5em;font-size:14px}
+.share-dialog #share-caption{min-height:84px;margin-top:6px}
+.report-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.report-dialog input,.report-dialog select,.report-dialog textarea{margin-top:6px;font-weight:400}
+.report-dialog textarea{min-height:88px;margin-bottom:10px}
+.report-dialog #report-route{margin:4px 0 12px;font-size:14px}
+.report-dialog .btns a.report-primary{background:linear-gradient(180deg,var(--y-hi) 0%,var(--y) 55%,var(--y-lo) 100%);border-color:var(--y-edge);box-shadow:inset 0 1px 0 #ffffffb3,0 6px 16px -10px #B89200}
+.btns .ig{color:#fff;background:linear-gradient(180deg,#B3307A,#8E1D5E);border-color:#7A1650;box-shadow:inset 0 1px 0 #ffffff33,0 6px 14px -10px #5c0f3c}
+.btns .ig:hover{border-color:#5c0f3c;filter:brightness(1.06)}
+.btns .share-icon{width:42px;min-height:42px;padding:0}
+.btns .share-icon svg{width:20px;height:20px;stroke:none}
+.report-cta{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;box-shadow:inset 4px 0 0 var(--bad),var(--sh-sm)}
+.report-cta p{margin:2px 0 0;color:var(--mut);font-size:14px;line-height:1.5;max-width:60ch}
+.report-cta strong{font-size:16px}
+.report-cta .btns{margin:0}
+.share-dialog form button,.report-dialog form button{background:linear-gradient(#fff,#F8F7F3);border-color:var(--line-strong);box-shadow:var(--sh-btn);filter:none}
+@media (max-width:480px){.report-fields{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -237,8 +264,56 @@ video{width:270px;max-width:100%;background:#000}
   <p id="error-message"></p>
   <form method="dialog"><button autofocus>Close</button></form>
 </dialog>
+<dialog class="error-dialog share-dialog" id="share-dialog" aria-labelledby="share-title">
+  <h2 id="share-title">Share warning content</h2>
+  <p id="share-instructions"></p>
+  <div class="btns">
+    <button type="button" id="share-media" class="btn-primary">Share media</button>
+    <a id="share-whatsapp" target="_blank" rel="noopener noreferrer">Open WhatsApp with caption</a>
+    <a id="share-instagram" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Open Instagram</a>
+  </div>
+  <p id="share-status" role="status"></p>
+  <h3>Download media</h3>
+  <div class="btns" id="share-downloads"></div>
+  <label for="share-caption">Caption</label>
+  <textarea id="share-caption" readonly></textarea>
+  <div class="btns"><button type="button" id="copy-caption">Copy caption</button></div>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<dialog class="error-dialog report-dialog" id="report-dialog" aria-labelledby="report-title">
+  <h2 id="report-title">Prepare a cybercrime report</h2>
+  <p>Review the draft and fill in the details you know. Keep passwords, PINs and one-time codes out of the report. You’ll submit it yourself on the official site.</p>
+  <div class="report-fields">
+    <label>Contact channel
+      <select id="report-channel">
+        <option value="">Unknown</option>
+        <option>Phone call</option>
+        <option>SMS</option>
+        <option>WhatsApp</option>
+        <option>Other</option>
+      </select>
+    </label>
+    <label>Reported caller ID<input id="report-caller" type="text" inputmode="tel" autocomplete="off" maxlength="40" aria-describedby="report-caller-note"></label>
+    <label>Incident date and time<input id="report-time" type="text" autocomplete="off" maxlength="120"></label>
+    <label>Did you lose money?
+      <select id="report-loss"><option value="">Unknown</option><option>Yes</option><option>No</option></select>
+    </label>
+  </div>
+  <p id="report-caller-note" class="hint">Check the number against your call log. A displayed number can be spoofed.</p>
+  <label>What happened<textarea id="report-details" maxlength="2000" autocomplete="off"></textarea></label>
+  <label>Report preview<textarea id="report-preview" readonly></textarea></label>
+  <p id="report-route"></p>
+  <div class="btns">
+    <a id="report-call" class="report-primary" hidden></a>
+    <a id="report-site" target="_blank" rel="noopener noreferrer">Open official reporting site</a>
+    <button type="button" id="copy-report">Copy report</button>
+  </div>
+  <p id="report-status" role="status"></p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<script defer src="/report-draft.js"></script>
 <script>
-let tab = "text", recBlob = null;
+let tab = "text", recBlob = null, reportingDestinations;
 document.querySelectorAll("[role=tab]").forEach(b => b.onclick = () => {
   tab = b.dataset.t;
   document.querySelectorAll("[role=tab]").forEach(x => x.setAttribute("aria-selected", x === b));
@@ -247,6 +322,7 @@ document.querySelectorAll("[role=tab]").forEach(b => b.onclick = () => {
 const LANG_NAMES = {};
 requestJson("/api/options").then(o => {
   o.langs.forEach(l => LANG_NAMES[l.code] = l.name);
+  reportingDestinations = o.reporting;
   document.getElementById("langs").innerHTML = o.langs.map(l =>
     `<label class="chk"><input type="checkbox" name="lang" value="${l.code}" ${["hi","en"].includes(l.code) ? "checked" : ""}>${l.native}</label>`).join("");
 }).catch(error => showError(error.message, "Couldn't load output options"));
@@ -464,7 +540,7 @@ async function generate(fd) {
       }
       if (job.status === "done") {
         showDone(job);
-        show(job);
+        show(job, String(fd.get("text") ?? ""));
         return;
       }
       await new Promise(resolve => setTimeout(resolve, 1000));
@@ -480,17 +556,112 @@ $("#pRetry").onclick = () => { if (lastFd) generate(lastFd); };
 $("#pEdit").onclick = () => { $("#progress").hidden = true; document.querySelector('[role=tab][aria-selected=true]')?.focus(); window.scrollTo({ top: 0, behavior: "smooth" }); };
 $("#pView").onclick = () => { $("#out").scrollIntoView({ behavior: "smooth", block: "start" }); };
 
-async function shareFile(url, name, text) {
-  try {
-    const blob = await fetch(url).then(r => r.blob());
-    const file = new File([blob], name, { type: blob.type });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], text });
-  } catch (e) {}
-  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
-}
-window.shareFile = shareFile;
+const shareDialog = $("#share-dialog");
+const shareMedia = $("#share-media");
+const shareStatus = $("#share-status");
+const shareCaption = $("#share-caption");
+const shareDestinations = {
+  whatsapp: { label: "WhatsApp", instructions: "Choose WhatsApp from your device’s share menu, or download the files and attach them in WhatsApp." },
+  instagram: { label: "Instagram", instructions: "Choose Instagram from your device’s share menu if available, or download the files and upload them in Instagram." },
+  media: { instructions: "Choose an app or contact from your device’s share menu. You can also download the files." },
+};
+let shareOptions = [];
+let shareFileRequest;
+let shareData;
 
-function show(j) {
+shareDialog.addEventListener("close", () => shareFileRequest?.abort());
+$("#out").addEventListener("click", event => {
+  const button = event.target.closest("[data-share]");
+  if (button) openShare(shareOptions[Number(button.dataset.share)], button.dataset.destination);
+});
+
+async function openShare({ title, caption, files }, destination) {
+  shareFileRequest?.abort();
+  const request = new AbortController();
+  shareFileRequest = request;
+  shareData = undefined;
+  const { label, instructions } = shareDestinations[destination];
+  $("#share-title").textContent = label ? title + " to " + label : title;
+  $("#share-instructions").textContent = instructions;
+  shareCaption.value = caption;
+  $("#share-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(caption);
+  $("#share-whatsapp").hidden = destination !== "whatsapp";
+  $("#share-instagram").hidden = destination !== "instagram";
+  $("#share-downloads").replaceChildren(...files.map(file => {
+    const link = document.createElement("a");
+    link.href = file.url;
+    link.download = file.name;
+    link.textContent = file.label;
+    return link;
+  }));
+  const supportsSharing = typeof navigator.share === "function" && typeof navigator.canShare === "function";
+  shareMedia.hidden = !supportsSharing;
+  shareMedia.disabled = true;
+  shareStatus.textContent = supportsSharing ? "Preparing media…" : "Download the media to share it from this device.";
+  shareDialog.showModal();
+  if (!supportsSharing) return;
+
+  try {
+    const media = await Promise.all(files.map(async ({ url, name, type }) => {
+      const response = await fetch(url, { signal: request.signal });
+      if (!response.ok) throw new Error("Media unavailable");
+      return new File([await response.blob()], name, { type });
+    }));
+    if (request.signal.aborted) return;
+    if (!navigator.canShare({ files: media })) {
+      shareMedia.hidden = true;
+      shareStatus.textContent = "Download the media to share it from this device.";
+      return;
+    }
+    shareData = { files: media };
+    shareMedia.disabled = false;
+    shareStatus.textContent = "";
+  } catch {
+    if (request.signal.aborted) return;
+    shareMedia.hidden = true;
+    shareStatus.textContent = "Couldn’t prepare media for sharing. Try the download links below.";
+  }
+}
+
+shareMedia.onclick = async () => {
+  const request = shareFileRequest;
+  shareMedia.disabled = true;
+  try {
+    await navigator.share(shareData);
+  } catch (error) {
+    if (error.name !== "AbortError" && !request.signal.aborted) {
+      shareStatus.textContent = "Couldn’t open the share menu. Try again or download the media.";
+    }
+  } finally {
+    if (!request.signal.aborted) shareMedia.disabled = false;
+  }
+};
+
+$("#copy-caption").onclick = async () => {
+  const request = shareFileRequest;
+  try {
+    await navigator.clipboard.writeText(shareCaption.value);
+    if (!request.signal.aborted) shareStatus.textContent = "Caption copied.";
+  } catch {
+    if (request.signal.aborted) return;
+    shareCaption.select();
+    shareStatus.textContent = "Caption selected. Use your device’s copy command.";
+  }
+};
+
+function shareButtons(title, caption, files) {
+  const index = shareOptions.push({ title, caption, files }) - 1;
+  return [
+    ["whatsapp", "WhatsApp", "wa", '<path d="M20.5 11.7a8.5 8.5 0 0 1-12.7 7.4L3.5 20.5l1.4-4.3a8.5 8.5 0 1 1 15.6-4.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.6 7.8h1.2l1.1 2.5-1 1a6.1 6.1 0 0 0 2.8 2.8l1-1 2.5 1.1v1.2c0 .6-.5 1.1-1.1 1.1-4 0-7.6-3.6-7.6-7.6 0-.6.5-1.1 1.1-1.1Z" fill="currentColor"/>'],
+    ["instagram", "Instagram", "ig", '<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="7" r="1.1" fill="currentColor"/>'],
+    ["media", "More sharing options", "", '<circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/>'],
+  ].map(([destination, label, style, icon]) =>
+    `<button type="button" class="share-icon ${style}" aria-label="${label}" title="${label}" data-share="${index}" data-destination="${destination}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${icon}</svg></button>`
+  ).join("");
+}
+
+function show(j, submittedText = "") {
+  shareOptions = [];
   const m = j.manifest, b = j.base, a = m.analysis;
   let html = `<div class="card analysis"><h3>${a.verdict === "uncertain" ? "General safety guidance" : "Analysis"}</h3><b style="font-size:20px">${esc(a.scamType)}</b><p>${esc(a.summary)}</p>
   <b>Warning signs</b><ul>${a.warningSigns.map(s => `<li>${esc(s.sign)}</li>`).join("")}</ul>
@@ -500,23 +671,17 @@ function show(j) {
     const f = o.files, st = esc(o.shareText);
     html += `<div class="card lang"><h2>${esc(o.language)}</h2><p>${st}</p><div class="media">`;
     if (f.reel) html += `<div><h3>Reel · ${o.reelSeconds}s</h3><video controls playsinline src="${b}/${f.reel[0]}"><track kind="captions" src="${b}/${f.reel[1]}"></video>
-      <div class="btns"><button onclick="shareFile('${b}/${f.reel[0]}','scam-alert-${lang}.mp4',this.dataset.t)" data-t="${st}" class="wa">Share</button><a href="${b}/${f.reel[0]}" download>Download</a></div></div>`;
+      <div class="btns">${shareButtons("Share reel", o.shareText, [{ url: b + "/" + f.reel[0], name: "scam-alert-" + lang + ".mp4", type: "video/mp4", label: "Download reel" }])}<a href="${b}/${f.reel[0]}" download>Download</a></div></div>`;
     if (f.poster) html += `<div class="poster"><h3>Poster</h3><img src="${b}/${f.poster[0]}" alt="${esc(o.altText.poster)}">
-      <div class="btns"><button class="wa" onclick="shareFile('${b}/${f.poster[0]}','scam-poster-${lang}.png',this.dataset.t)" data-t="${st}">Share</button><a href="${b}/${f.poster[2]}" download>A4 PDF (print)</a><a href="${b}/${f.poster[1]}" download>A4 PNG</a></div></div>`;
+      <div class="btns">${shareButtons("Share poster", o.shareText, [{ url: b + "/" + f.poster[0], name: "scam-poster-" + lang + ".png", type: "image/png", label: "Download poster" }])}<a href="${b}/${f.poster[2]}" download>A4 PDF (print)</a><a href="${b}/${f.poster[1]}" download>A4 PNG</a></div></div>`;
     html += `</div>`;
     if (f.carousel) html += `<h3 style="margin-top:14px">Carousel · ${f.carousel.length} slides</h3><div class="car">${f.carousel.map((s, i) => `<img src="${b}/${s}" alt="${i === 0 ? esc(o.altText.carousel) : "Slide " + (i + 1)}">`).join("")}</div>
-      <div class="btns"><button class="wa" onclick="shareCarousel(${JSON.stringify(f.carousel.map(s => b + "/" + s)).replace(/"/g, "&quot;")}, this.dataset.t)" data-t="${st}">Share all slides</button></div>`;
+      <div class="btns">${shareButtons("Share carousel", o.shareText, f.carousel.map((file, i) => ({ url: b + "/" + file, name: "scam-slide-" + lang + "-" + (i + 1) + ".png", type: "image/png", label: "Download slide " + (i + 1) })))}</div>`;
     html += `</div>`;
   }
-  $("#out").innerHTML = html;
+  $("#out").innerHTML = html + '<div class="card report-cta"><div><strong>Were you targeted?</strong><p>Prepare a draft report from these details, then submit it yourself on the official site. Lost money? Call 1930 first.</p></div><div class="btns"><button type="button" id="prepare-report" class="btn-primary">Prepare a cybercrime report</button></div></div>';
+  window.scamStudioReport.prepare(a, submittedText, reportingDestinations);
 }
-window.shareCarousel = async (urls, text) => {
-  try {
-    const files = await Promise.all(urls.map(async (u, i) => { const bl = await fetch(u).then(r => r.blob()); return new File([bl], `slide-${i + 1}.png`, { type: "image/png" }); }));
-    if (navigator.canShare && navigator.canShare({ files })) return navigator.share({ files, text });
-  } catch (e) {}
-  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
-};
 </script>
 <script src="/assistant.js" defer></script>
 </body>
