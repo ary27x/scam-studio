@@ -40,6 +40,7 @@ app.post("/api/generate", upload.single("file"), (req, res) => {
     } else {
       return res.status(400).json({ error: "Give a text, a URL, an image or an audio file." });
     }
+    input.spokenLang = body.spoken || "hi";
     const langs = String(body.langs || "hi,en").split(",").filter((l) => l in LANGS) as LangCode[];
     const audience = (body.audience in AUDIENCES ? body.audience : "general") as Audience;
     const formats = String(body.formats || "poster,carousel,reel").split(",").filter((f) => ["poster", "carousel", "reel"].includes(f)) as Format[];

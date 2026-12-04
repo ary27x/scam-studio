@@ -23,6 +23,7 @@ if (!AUDIENCES[audience]) throw new Error(`Unknown audience ${audience}`);
 const formats = opt("formats", "poster,carousel,reel").split(",") as Format[];
 
 const input: RawInput = /^https?:\/\//.test(target) ? { kind: "url", url: target } : await fromFile(target);
+input.spokenLang = opt("spoken", "hi");
 const name = /^https?:\/\//.test(target) ? "url-" + Date.now() : path.basename(target).replace(/\.[^.]+$/, "");
 const outDir = opt("out", path.join("output", name));
 try {

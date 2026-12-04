@@ -57,7 +57,7 @@ video{width:270px;max-width:100%;border-radius:12px;background:#000}
     <input type="file" id="audio" accept="audio/*,video/webm,video/mp4">
     <p class="hint">or record a voice note describing what happened:</p>
     <button class="rec" id="recBtn" type="button">● Record voice note</button> <span id="recState" class="hint"></span>
-    <p class="hint">Transcribed locally with open-source Whisper.</p>
+    <p class="hint">Spoken language: <select id="spoken" style="width:auto"><option value="hi">हिन्दी / Hinglish</option><option value="en">English</option><option value="ta">தமிழ்</option><option value="bn">বাংলা</option><option value="te">తెలుగు</option><option value="mr">मराठी</option></select> · transcribed locally with open-source Whisper.</p>
   </div>
   <div data-p="url" hidden><input type="url" id="url" placeholder="https://... (news article, RBI / police advisory)"></div>
 
@@ -114,7 +114,7 @@ $("#go").onclick = async () => {
   if (tab === "audio") {
     const f = $("#audio").files[0];
     if (f) fd.append("file", f); else if (recBlob) fd.append("file", recBlob, "voice-note.webm"); else return alert("Upload or record audio");
-    fd.append("kind", "audio");
+    fd.append("kind", "audio"); fd.append("spoken", $("#spoken").value);
   }
   fd.append("langs", [...document.querySelectorAll("[name=lang]:checked")].map(x => x.value).join(","));
   fd.append("formats", [...document.querySelectorAll("[name=fmt]:checked")].map(x => x.value).join(","));

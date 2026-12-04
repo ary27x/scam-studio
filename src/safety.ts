@@ -18,11 +18,13 @@ function isOfficial(host: string): boolean {
 const URL_RE = /\b((?:https?:\/\/|www\.)[^\s<>"')\]]+|(?<![@\w])[a-z0-9][a-z0-9-]{1,62}(?:\.[a-z0-9-]{2,63})*\.(?:in|com|net|org|co|info|xyz|top|online|site|live|app|io|me|ly|link|click|shop|store|gov\.in|co\.in)(?:\/[^\s<>"')\]]*)?)/gi;
 
 export function defangLinks(text: string): string {
-  return text.replace(URL_RE, (m) => {
-    if (m.includes("[.]")) return m;
+  return text.replace(URL_RE, (full) => {
+    const trail = full.match(/[.,;:!?]+$/)?.[0] ?? "";
+    const m = trail ? full.slice(0, -trail.length) : full;
+    if (m.includes("[.]")) return full;
     const host = m.replace(/^https?:\/\//i, "").split(/[/?#]/)[0];
-    if (isOfficial(host)) return m;
-    return defangUrl(m);
+    if (isOfficial(host)) return full;
+    return defangUrl(m) + trail;
   });
 }
 
@@ -30,11 +32,11 @@ export interface RedactionReport { [kind: string]: number }
 
 const RULES: { kind: string; re: RegExp; repl: string | ((m: string) => string) }[] = [
   { kind: "email_or_upi", re: /\b[\w.+-]{2,}@[a-zA-Z][\w.-]{1,}\b/g, repl: "[UPI/email hidden]" },
+  { kind: "account_or_card", re: /\b(?:\d[ -]?){13,19}\b/g, repl: "[number hidden]" },
   { kind: "aadhaar", re: /\b\d{4}[\s-]\d{4}[\s-]\d{4}\b/g, repl: "XXXX XXXX XXXX" },
-  { kind: "card", re: /\b(?:\d[ -]?){13,19}\b/g, repl: "[number hidden]" },
   { kind: "pan", re: /\b[A-Z]{5}\d{4}[A-Z]\b/g, repl: "[PAN hidden]" },
   { kind: "ifsc", re: /\b[A-Z]{4}0[A-Z0-9]{6}\b/g, repl: "[IFSC hidden]" },
-  { kind: "phone", re: /(?:\+?91[\s-]?|0)?[6-9]\d{2}[\s-]?\d{3}[\s-]?\d{4}\b/g, repl: "XXXXX-XXXXX" },
+  { kind: "phone", re: /(?:\+?91[\s-]?|\b0)?\b[6-9](?:\d[\s-]?){8}\d\b/g, repl: "XXXXX-XXXXX" },
   {
     kind: "long_number",
     re: /\b\d[\d\s-]{6,}\d\b/g,

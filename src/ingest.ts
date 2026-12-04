@@ -14,7 +14,9 @@ export interface RawInput {
   text?: string;
   url?: string;
   file?: { buffer: Buffer; name: string; mime?: string };
+  spokenLang?: string; // for audio: hi, en, ta, bn, te, mr
 }
+const WHISPER_LANG: Record<string, string> = { hi: "hindi", en: "english", ta: "tamil", bn: "bengali", te: "telugu", mr: "marathi" };
 export interface Normalized {
   kind: InputKind;
   sourceNote: string;
@@ -56,7 +58,7 @@ export async function normalize(inp: RawInput, log: (m: string) => void = () => 
     }
     case "audio": {
       log("Transcribing audio locally with Whisper (first run downloads the model)...");
-      const text = await transcribe(inp.file!.buffer, inp.file!.name);
+      const text = await transcribe(inp.file!.buffer, inp.file!.name, WHISPER_LANG[inp.spokenLang ?? "hi"] ?? "hindi");
       log(`Transcript: ${text.slice(0, 120)}...`);
       return { kind: "audio", sourceNote: "transcript of a phone call recording or voice note (may be Hindi/English/Hinglish)", text };
     }
@@ -80,7 +82,7 @@ async function fetchArticle(url: string): Promise<string> {
 
 // Local open-source Whisper (no API key) via transformers.js.
 let asr: any = null;
-async function transcribe(buf: Buffer, name: string): Promise<string> {
+async function transcribe(buf: Buffer, name: string, language: string): Promise<string> {
   const dir = path.join(tmpdir(), "scam-studio-" + randomUUID());
   await mkdir(dir, { recursive: true });
   const src = path.join(dir, "in" + (path.extname(name) || ".bin"));
@@ -97,6 +99,6 @@ async function transcribe(buf: Buffer, name: string): Promise<string> {
     env.cacheDir = path.resolve(".cache/models");
     asr = await pipeline("automatic-speech-recognition", process.env.WHISPER_MODEL || "onnx-community/whisper-small", { dtype: "q8" } as any);
   }
-  const out = await asr(audio, { chunk_length_s: 30, stride_length_s: 5, task: "transcribe" });
+  const out = await asr(audio, { chunk_length_s: 20, stride_length_s: 4, task: "transcribe", language, no_repeat_ngram_size: 4, repetition_penalty: 1.15, num_beams: 1 });
   return (Array.isArray(out) ? out.map((o: any) => o.text).join(" ") : out.text).trim();
 }
