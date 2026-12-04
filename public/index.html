@@ -196,7 +196,7 @@ function show(j) {
   let html = `<div class="card analysis"><h3>${a.verdict === "uncertain" ? "General safety guidance" : "Analysis"}</h3><b style="font-size:20px">${esc(a.scamType)}</b><p>${esc(a.summary)}</p>
   <b>Warning signs</b><ul>${a.warningSigns.map(s => `<li>${esc(s.sign)}</li>`).join("")}</ul>
   ${a.targets ? `<b>Who it targets:</b> ${esc(a.targets)}<br>` : ""}<b>What to do</b><ul>${a.whatToDo.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
-  <p class="safe">Removed: ${esc(JSON.stringify(m.safety.redactions))} · names removed: ${m.safety.namesRemoved} · made in ${m.totalSeconds}s</p></div>`;
+  </div>`;
   for (const [lang, o] of Object.entries(m.outputs)) {
     const f = o.files, st = esc(o.shareText);
     html += `<div class="card lang"><h2>${esc(o.language)}</h2><p>${st}</p><div class="media">`;
