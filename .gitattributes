@@ -1,0 +1,12 @@
+# Keep source files LF on every OS (Biome's format check expects LF; Windows autocrlf would otherwise convert them).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.mp3 binary
+*.mp4 binary
+*.webm binary
+*.wav binary
+*.woff binary
+*.woff2 binary
