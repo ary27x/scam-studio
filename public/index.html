@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scam Studio · EnfoldAI</title>
+<style>
+:root{--y:#FFD60A;--ink:#111;--mut:#555;--bg:#fafaf7;--line:#ddd}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans","Noto Sans Devanagari",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:16px;display:flex;align-items:center;gap:12px}
+header b{color:var(--y)}
+header .sub{color:#bbb;font-size:14px}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--y)}
+textarea,input[type=url],select{width:100%;font:inherit;padding:10px;border:2px solid var(--line);border-radius:10px}
+textarea{min-height:130px}
+.row{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+.row>div{flex:1;min-width:220px}
+label.chk{display:inline-flex;align-items:center;gap:6px;margin:4px 10px 4px 0;font-weight:600}
+h3{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+.go{margin-top:16px;width:100%;padding:16px;font-size:18px;font-weight:800;background:var(--y);border:3px solid var(--ink);border-radius:12px;cursor:pointer}
+.go:disabled{opacity:.5;cursor:wait}
+.rec{padding:10px 16px;border-radius:10px;border:2px solid var(--ink);background:#fff;font-weight:700;cursor:pointer}
+.rec.on{background:var(--ink);color:var(--y)}
+#log{font-family:ui-monospace,monospace;font-size:13px;white-space:pre-wrap;background:#111;color:#ddd;border-radius:10px;padding:12px;max-height:220px;overflow:auto;display:none}
+.lang h2{margin:0 0 4px}
+.media{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+video{width:270px;max-width:100%;border-radius:12px;background:#000}
+.poster img{width:270px;max-width:100%;border-radius:12px;border:1px solid var(--line)}
+.car{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;max-width:100%;padding-bottom:6px}
+.car img{width:240px;flex:none;scroll-snap-align:start;border-radius:10px;border:1px solid var(--line)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btns a,.btns button{display:inline-block;padding:9px 14px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);font-weight:700;text-decoration:none;font-size:14px;cursor:pointer}
+.btns .wa{background:#1f7a3a;border-color:#1f7a3a;color:#fff}
+.analysis li{margin:4px 0}
+.hint{color:var(--mut);font-size:14px}
+.safe{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div><div style="font-size:22px;font-weight:800">Scam Studio · Enfold<b>AI</b></div><div class="sub">Turn a scam into a warning that travels as fast as the scam.</div></div></header>
+<main>
+<div class="card">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="text" aria-selected="true">Paste text / SMS</button>
+    <button role="tab" data-t="image" aria-selected="false">Screenshot</button>
+    <button role="tab" data-t="audio" aria-selected="false">Call recording / voice note</button>
+    <button role="tab" data-t="url" aria-selected="false">News / advisory link</button>
+  </div>
+  <div data-p="text"><textarea id="text" placeholder="Paste a scam SMS/WhatsApp message, a fake job offer, or a victim's story..."></textarea></div>
+  <div data-p="image" hidden><input type="file" id="image" accept="image/*"><p class="hint">SMS/WhatsApp screenshot, fake website, QR code or offer poster. The image is only read, never reused in outputs.</p></div>
+  <div data-p="audio" hidden>
+    <input type="file" id="audio" accept="audio/*,video/webm,video/mp4">
+    <p class="hint">or record a voice note describing what happened:</p>
+    <button class="rec" id="recBtn" type="button">● Record voice note</button> <span id="recState" class="hint"></span>
+    <p class="hint">Transcribed locally with open-source Whisper.</p>
+  </div>
+  <div data-p="url" hidden><input type="url" id="url" placeholder="https://... (news article, RBI / police advisory)"></div>
+
+  <div class="row">
+    <div><h3>Languages</h3><div id="langs"></div></div>
+    <div><h3>Audience</h3><select id="aud">
+      <option value="general">Everyone</option><option value="elderly">Elderly / parents</option>
+      <option value="youth">Students & job-seekers</option><option value="shopkeepers">Shopkeepers (UPI/QR)</option></select></div>
+    <div><h3>Formats</h3>
+      <label class="chk"><input type="checkbox" name="fmt" value="reel" checked>Reel</label>
+      <label class="chk"><input type="checkbox" name="fmt" value="carousel" checked>Carousel</label>
+      <label class="chk"><input type="checkbox" name="fmt" value="poster" checked>Poster</label></div>
+  </div>
+  <button class="go" id="go">Make warning content</button>
+  <p class="safe">Personal details (names, numbers, UPI IDs, accounts) are removed automatically, links are disabled, and advice comes only from 1930, cybercrime.gov.in and Chakshu (sancharsaathi.gov.in).</p>
+</div>
+<pre id="log"></pre>
+<div id="out"></div>
+</main>
+<script>
+let tab = "text", recBlob = null;
+document.querySelectorAll("[role=tab]").forEach(b => b.onclick = () => {
+  tab = b.dataset.t;
+  document.querySelectorAll("[role=tab]").forEach(x => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll("[data-p]").forEach(p => p.hidden = p.dataset.p !== tab);
+});
+fetch("/api/options").then(r => r.json()).then(o => {
+  document.getElementById("langs").innerHTML = o.langs.map(l =>
+    `<label class="chk"><input type="checkbox" name="lang" value="${l.code}" ${["hi","en"].includes(l.code) ? "checked" : ""}>${l.native}</label>`).join("");
+});
+
+// Voice note recording
+let rec, chunks = [];
+document.getElementById("recBtn").onclick = async (e) => {
+  const btn = e.currentTarget, st = document.getElementById("recState");
+  if (rec && rec.state === "recording") { rec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    rec = new MediaRecorder(stream); chunks = [];
+    rec.ondataavailable = d => chunks.push(d.data);
+    rec.onstop = () => { recBlob = new Blob(chunks, { type: rec.mimeType }); stream.getTracks().forEach(t => t.stop()); btn.classList.remove("on"); btn.textContent = "● Record again"; st.textContent = "Voice note ready (" + Math.round(recBlob.size/1024) + " KB)"; };
+    rec.start(); btn.classList.add("on"); btn.textContent = "■ Stop"; st.textContent = "Recording...";
+  } catch (err) { st.textContent = "Microphone not available: " + err.message; }
+};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+$("#go").onclick = async () => {
+  const fd = new FormData();
+  if (tab === "text") { if (!$("#text").value.trim()) return alert("Paste some text first"); fd.append("text", $("#text").value); }
+  if (tab === "url") { if (!$("#url").value.trim()) return alert("Paste a link first"); fd.append("url", $("#url").value); }
+  if (tab === "image") { const f = $("#image").files[0]; if (!f) return alert("Choose an image"); fd.append("file", f); }
+  if (tab === "audio") {
+    const f = $("#audio").files[0];
+    if (f) fd.append("file", f); else if (recBlob) fd.append("file", recBlob, "voice-note.webm"); else return alert("Upload or record audio");
+    fd.append("kind", "audio");
+  }
+  fd.append("langs", [...document.querySelectorAll("[name=lang]:checked")].map(x => x.value).join(","));
+  fd.append("formats", [...document.querySelectorAll("[name=fmt]:checked")].map(x => x.value).join(","));
+  fd.append("audience", $("#aud").value);
+  $("#go").disabled = true; $("#out").innerHTML = ""; $("#log").style.display = "block"; $("#log").textContent = "Starting...";
+  const r = await fetch("/api/generate", { method: "POST", body: fd }).then(r => r.json());
+  if (r.error) { $("#log").textContent = r.error; $("#go").disabled = false; return; }
+  const poll = async () => {
+    const j = await fetch("/api/jobs/" + r.id).then(r => r.json());
+    $("#log").textContent = j.log.join("\n"); $("#log").scrollTop = 1e9;
+    if (j.status === "running") return setTimeout(poll, 1500);
+    $("#go").disabled = false;
+    if (j.status === "done") show(j);
+  };
+  poll();
+};
+
+async function shareFile(url, name, text) {
+  try {
+    const blob = await fetch(url).then(r => r.blob());
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], text });
+  } catch (e) {}
+  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+}
+window.shareFile = shareFile;
+
+function show(j) {
+  const m = j.manifest, b = j.base, a = m.analysis;
+  let html = `<div class="card analysis"><h3>Analysis</h3><b style="font-size:20px">${esc(a.scamType)}</b><p>${esc(a.summary)}</p>
+  <b>Warning signs</b><ul>${a.warningSigns.map(s => `<li>${esc(s.sign)}</li>`).join("")}</ul>
+  <b>Who it targets:</b> ${esc(a.targets)}<br><b>What to do</b><ul>${a.whatToDo.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+  <p class="safe">Removed: ${esc(JSON.stringify(m.safety.redactions))} · names removed: ${m.safety.namesRemoved} · made in ${m.totalSeconds}s</p></div>`;
+  for (const [lang, o] of Object.entries(m.outputs)) {
+    const f = o.files, st = esc(o.shareText);
+    html += `<div class="card lang"><h2>${esc(o.language)}</h2><p>${st}</p><div class="media">`;
+    if (f.reel) html += `<div><h3>Reel · ${o.reelSeconds}s</h3><video controls playsinline src="${b}/${f.reel[0]}"><track kind="captions" src="${b}/${f.reel[1]}"></video>
+      <div class="btns"><button onclick="shareFile('${b}/${f.reel[0]}','scam-alert-${lang}.mp4',this.dataset.t)" data-t="${st}" class="wa">Share</button><a href="${b}/${f.reel[0]}" download>Download</a></div></div>`;
+    if (f.poster) html += `<div class="poster"><h3>Poster</h3><img src="${b}/${f.poster[0]}" alt="${esc(o.altText.poster)}">
+      <div class="btns"><button class="wa" onclick="shareFile('${b}/${f.poster[0]}','scam-poster-${lang}.png',this.dataset.t)" data-t="${st}">Share</button><a href="${b}/${f.poster[2]}" download>A4 PDF (print)</a><a href="${b}/${f.poster[1]}" download>A4 PNG</a></div></div>`;
+    html += `</div>`;
+    if (f.carousel) html += `<h3 style="margin-top:14px">Carousel · ${f.carousel.length} slides</h3><div class="car">${f.carousel.map((s, i) => `<img src="${b}/${s}" alt="${i === 0 ? esc(o.altText.carousel) : "Slide " + (i + 1)}">`).join("")}</div>
+      <div class="btns"><button class="wa" onclick="shareCarousel(${JSON.stringify(f.carousel.map(s => b + "/" + s)).replace(/"/g, "&quot;")}, this.dataset.t)" data-t="${st}">Share all slides</button></div>`;
+    html += `</div>`;
+  }
+  $("#out").innerHTML = html;
+}
+window.shareCarousel = async (urls, text) => {
+  try {
+    const files = await Promise.all(urls.map(async (u, i) => { const bl = await fetch(u).then(r => r.blob()); return new File([bl], `slide-${i + 1}.png`, { type: "image/png" }); }));
+    if (navigator.canShare && navigator.canShare({ files })) return navigator.share({ files, text });
+  } catch (e) {}
+  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+};
+</script>
+</body>
+</html>
