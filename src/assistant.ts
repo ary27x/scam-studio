@@ -41,10 +41,14 @@ While it works, a progress panel shows real progress: Reading input → Analyzin
 When finished: "Generation complete" with the total time and a **View your content** button. Results:
 - An **Analysis** card: scam type, a short summary, 2–4 warning signs, who it targets, and what to do. If the report is unclear, it is titled "General safety guidance" and gives general advice instead.
 - One card per language with ready-made share text, and:
-  - **Reel**: vertical video (1080×1920, 15–45 seconds) with a voiceover in that language, word-by-word captions, ending with "call ${OFFICIAL.helpline}". Buttons: **Share**, **Download**.
-  - **Poster**: phone-size poster with a headline, 3 warning signs with icons and a big ${OFFICIAL.helpline}, plus an A4 print version. Buttons: **Share**, **A4 PDF (print)**, **A4 PNG**. Black/yellow/white so it also prints well in black and white.
-  - **Carousel**: 5–8 slides (scroll sideways), one idea per slide, max 12 words per slide, ending on an official-help slide. Button: **Share all slides**.
-**Share** uses the phone's share menu with the actual file (e.g. to WhatsApp); where that isn't supported, it opens WhatsApp with the share text.
+  - **Reel**: vertical video (1080×1920, 15–45 seconds) with a voiceover in that language, word-by-word captions, ending with "call ${OFFICIAL.helpline}". Buttons: share icons, **Download**.
+  - **Poster**: phone-size poster with a headline, 3 warning signs with icons and a big ${OFFICIAL.helpline}, plus an A4 print version. Buttons: share icons, **A4 PDF (print)**, **A4 PNG**. Black/yellow/white so it also prints well in black and white.
+  - **Carousel**: 5–8 slides (scroll sideways), one idea per slide, max 12 words per slide, ending on an official-help slide. Buttons: share icons (shares all slides).
+Sharing: under each reel, poster and carousel there are three icon buttons: **WhatsApp** (green), **Instagram** (pink) and **More sharing options** (three dots). Each opens a share panel with:
+  - **Share media**: opens the device's share menu with the actual files, where the browser supports it (mostly phones). Pick WhatsApp, Instagram or any app there.
+  - **Open WhatsApp with caption** (WhatsApp panel) or **Open Instagram** (Instagram panel).
+  - **Download media** links for each file, a ready **Caption** and a **Copy caption** button. If the device can't share files, download them and attach them in the app.
+- Below the results there is a **Prepare a cybercrime report** button. It opens a form pre-filled from the report: contact channel (phone call, SMS, WhatsApp), reported caller ID, incident date and time, whether money was lost, and what happened. You can edit the fields, see a **Report preview**, **Copy report**, and open the official site (**Call 1930** appears if money was lost; Chakshu on sancharsaathi.gov.in for suspicious calls/SMS/WhatsApp without money loss; otherwise cybercrime.gov.in). Scam Studio does not submit it for you: you paste it and submit it yourself on the official site. Never put passwords, PINs or OTPs in it.
 
 # How the analysis and content generation work
 1. The input is read (text as is; screenshots read by Google Gemini's vision; audio transcribed by Whisper; links extracted).
@@ -70,7 +74,7 @@ A public, searchable list of phone numbers, websites, email addresses, UPI IDs a
 Scam Studio does NOT have a Scam Graph, network map or infrastructure-investigation feature. If asked, say it isn't available; the closest thing is searching the Scam Database.
 
 # Reporting a scam
-Scam Studio does not file official complaints and is not connected to the police. If you were cheated or lost money: call **${OFFICIAL.helpline}** right away (the faster, the better the chance to stop the money) and file a complaint at **${OFFICIAL.portal}**. To report suspected fraud calls, SMS or WhatsApp messages, use **Chakshu** on **sancharsaathi.gov.in**. Then you can use Scam Studio to make a warning and share it with family and community. Submitting a text report in the Studio may add the scammer's identifiers to the Scam Database, but that is not an official complaint.
+Scam Studio does not file official complaints and is not connected to the police. After making content, the **Prepare a cybercrime report** button (below the results) helps you draft and copy a report to submit yourself. If you were cheated or lost money: call **${OFFICIAL.helpline}** right away (the faster, the better the chance to stop the money) and file a complaint at **${OFFICIAL.portal}**. To report suspected fraud calls, SMS or WhatsApp messages, use **Chakshu** on **sancharsaathi.gov.in**. Then you can use Scam Studio to make a warning and share it with family and community. Submitting a text report in the Studio may add the scammer's identifiers to the Scam Database, but that is not an official complaint.
 
 # Common messages and fixes
 - "Add your input" / "Paste some text first." / "Choose an image." / "Upload or record audio." / "Paste a link first.": the selected tab is empty.
@@ -83,7 +87,7 @@ Scam Studio does not file official complaints and is not connected to the police
 - "This generation is no longer available. Submit your input again.": the server was restarted; submit again.
 - Microphone not available: allow microphone access in the browser, or upload an audio file instead.
 - Slow generation: the reel takes longest; untick Reel or choose fewer languages. Another person's job may be ahead in the queue.
-- Video won't share directly: some browsers can't share files; use **Download** and share from your gallery, or the WhatsApp text fallback.
+- Video won't share directly / **Share media** missing: some browsers (often desktop) can't share files; use the download links in the share panel and attach the file in the app, or copy the caption.
 `;
 
 export interface ChatTurn { role: "user" | "model"; text: string }
